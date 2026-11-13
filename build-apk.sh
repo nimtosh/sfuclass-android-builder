@@ -7,7 +7,8 @@
 # the current state of the main Codespace, without anything being pushed:
 #
 #   1. takes the main Codespace's working tree (committed and uncommitted
-#      files, without what git ignores) through GitHub's Codespaces connection,
+#      files, without what git ignores) through GitHub's Codespaces connection
+#      (one gh codespace ssh session; the data travels inside it, base64),
 #      plus only the two key-transparency public keys from apps/web/.env.local
 #   2. installs the dependencies, sets up the Android SDK (once) and builds
 #      with Gradle: the shared module's tests, the app's unit tests, the
@@ -36,9 +37,6 @@ esac
 
 MAIN_REPO="${MAIN_REPO:-Goldenboypy/sfuclass_07}"
 MAIN_PATH="${MAIN_PATH:-/workspaces/sfuclass_07}"
-# In the main Codespace, outside its repository: every connection sees /workspaces, while /tmp
-# can differ from one connection to the next.
-XFER="/workspaces/.classroom-transfer"
 APP_DIR="/workspaces/classroom-app"
 LOGDIR="/workspaces/apk-build-logs"
 REPORT="/workspaces/apk-build-report.txt"
@@ -92,31 +90,39 @@ note "Main Codespace: $MAIN (it starts if it was stopped)"
 # -----------------------------------------------------------------------------
 # 1. The working tree of the main Codespace
 # -----------------------------------------------------------------------------
-echo "Packing the main Codespace's working tree ..."
-"${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" "$XFER" >"$TMP/remote.txt" 2>"$LOGDIR/remote.log" <<'REMOTE' || { tail -n 20 "$LOGDIR/remote.log" | quote_log; stop "the main Codespace could not be reached over gh codespace ssh."; }
+echo "Packing and fetching the main Codespace's working tree ..."
+# One session does everything: separate sessions (gh codespace cp) do not see each other's files.
+# The remote side prints a few facts, then the packed tree and the two keys in base64, between markers.
+"${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" >"$TMP/remote.txt" 2>"$LOGDIR/remote.log" <<'REMOTE' || { tail -n 20 "$LOGDIR/remote.log" | quote_log; stop "the main Codespace could not be reached over gh codespace ssh."; }
 set -euo pipefail
 cd "$1"
+# What earlier versions of this script may have left behind.
+rm -rf /workspaces/.classroom-transfer /tmp/classroom-src.tgz /tmp/classroom-kt.env
 # The folder the APKs come back to ignores itself, so it is never packed or committed.
 mkdir -p android-apk && printf '*\n' > android-apk/.gitignore
 umask 077
-rm -rf -- "${2:?}" && mkdir -p "$2"
-git ls-files -co --exclude-standard -z | tar --null --ignore-failed-read -T - -czf "$2/classroom-src.tgz" 2>/dev/null
-{ grep -E '^VITE_KT_(ROOT|VRF)_PUBLIC_KEY=' apps/web/.env.local 2>/dev/null || true; } > "$2/classroom-kt.env"
+work="$(mktemp -d)"
+trap 'rm -rf -- "$work"' EXIT
+git ls-files -co --exclude-standard -z | tar --null --ignore-failed-read -T - -czf "$work/src.tgz" 2>/dev/null
+{ grep -E '^VITE_KT_(ROOT|VRF)_PUBLIC_KEY=' apps/web/.env.local 2>/dev/null || true; } > "$work/kt.env"
 printf 'commit=%s\n' "$(git rev-parse --short HEAD)"
 printf 'subject=%s\n' "$(git log -1 --format=%s | tr -d '\n' | cut -c1-120)"
 printf 'uncommitted=%s\n' "$(git status --porcelain | wc -l | tr -d ' ')"
-printf 'size=%s\n' "$(du -h "$2/classroom-src.tgz" | cut -f1)"
+printf 'size=%s\n' "$(du -h "$work/src.tgz" | cut -f1)"
+printf 'sha=%s\n' "$(sha256sum "$work/src.tgz" | cut -d' ' -f1)"
+echo '--SRC--'; base64 -w 76 "$work/src.tgz"
+echo '--KT--'; base64 -w 76 "$work/kt.env"
+echo '--END--'
 REMOTE
-commit="$(sed -n 's/^commit=//p' "$TMP/remote.txt")"
-[ -n "$commit" ] || stop "the main Codespace did not answer as expected (see $LOGDIR/remote.log)."
-note "Source: commit $commit — $(sed -n 's/^subject=//p' "$TMP/remote.txt"); $(sed -n 's/^uncommitted=//p' "$TMP/remote.txt") uncommitted change(s) included; packed $(sed -n 's/^size=//p' "$TMP/remote.txt")"
-
-echo "Copying it here ..."
-copied=yes
-"${GH[@]}" codespace cp -c "$MAIN" "remote:$XFER/classroom-src.tgz" "remote:$XFER/classroom-kt.env" "$TMP/" >>"$LOGDIR/remote.log" 2>&1 || copied=no
-"${GH[@]}" codespace ssh -c "$MAIN" -- rm -rf "$XFER" >/dev/null 2>&1 || true
-[ "$copied" = yes ] || { tail -n 10 "$LOGDIR/remote.log" | quote_log; stop "copying from the main Codespace failed (see $LOGDIR/remote.log)."; }
-
+tr -d '\r' < "$TMP/remote.txt" > "$TMP/remote.clean"
+commit="$(sed -n 's/^commit=//p' "$TMP/remote.clean")"
+[ -n "$commit" ] && grep -qx -- '--END--' "$TMP/remote.clean" || stop "the main Codespace did not answer as expected (see $LOGDIR/remote.log)."
+note "Source: commit $commit — $(sed -n 's/^subject=//p' "$TMP/remote.clean"); $(sed -n 's/^uncommitted=//p' "$TMP/remote.clean") uncommitted change(s) included; packed $(sed -n 's/^size=//p' "$TMP/remote.clean")"
+want_sha="$(sed -n 's/^sha=//p' "$TMP/remote.clean")"
+sed -n '/^--SRC--$/,/^--KT--$/p' "$TMP/remote.clean" | sed '1d;$d' | base64 -d > "$TMP/classroom-src.tgz"
+sed -n '/^--KT--$/,/^--END--$/p' "$TMP/remote.clean" | sed '1d;$d' | base64 -d > "$TMP/classroom-kt.env"
+rm -f "$TMP/remote.txt" "$TMP/remote.clean"
+[ "$(sha256sum "$TMP/classroom-src.tgz" | cut -d' ' -f1)" = "$want_sha" ] || stop "the packed tree arrived damaged (checksum differs); run it again."
 rm -rf -- "${APP_DIR:?}"
 mkdir -p "$APP_DIR"
 tar -xzf "$TMP/classroom-src.tgz" -C "$APP_DIR"
@@ -200,9 +206,23 @@ note "     (Ports tab → right click → Port Visibility → Public), with the 
 note "  2. There, in the Explorer: android-apk → app-development-release.apk → right click → Download;"
 note "     copy it to the phone and open it (allow installing from this source once)."
 note "  3. Make the ports private again afterwards."
-if ! "${GH[@]}" codespace cp -c "$MAIN" "${apks[@]}" "$REPORT" "remote:$MAIN_PATH/android-apk/" >>"$LOGDIR/remote.log" 2>&1; then
-  note ""
-  note "Copying back failed (see $LOGDIR/remote.log); the APKs are here: $APP_DIR/apps/mobile/android/app/build/outputs/apk/development/"
+# One session again: the commands come first on its input, then the APKs and this report as a
+# base64 tar, which the main Codespace unpacks into android-apk/ and lists back.
+echo "Copying the APKs and the report into the main Codespace ..."
+{
+  printf '%s\n' 'set -euo pipefail' \
+    'mkdir -p "$1/android-apk" && printf "*\n" > "$1/android-apk/.gitignore"' \
+    'base64 -d | tar -xzf - -C "$1/android-apk"; ls -1 "$1/android-apk"; exit 0'
+  tar -czf - -C "$(dirname "$REPORT")" "$(basename "$REPORT")" \
+    $(for apk in "${apks[@]}"; do printf -- '-C %s %s ' "$PWD/$(dirname "$apk")" "$(basename "$apk")"; done) | base64 -w 76
+} | "${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" >"$TMP/back.txt" 2>>"$LOGDIR/remote.log" || true
+arrived=yes
+for f in "$(basename "$REPORT")" "${apks[@]##*/}"; do
+  tr -d '\r' < "$TMP/back.txt" | grep -qx -- "$f" || arrived=no
+done
+if [ "$arrived" != yes ]; then
+  tail -n 10 "$LOGDIR/remote.log" | quote_log
+  echo "Copying back failed (see $LOGDIR/remote.log); the APKs are here: $APP_DIR/apps/mobile/android/app/build/outputs/apk/development/" | tee -a "$REPORT"
   exit 1
 fi
-echo "Copied to the main Codespace: $MAIN_PATH/android-apk/"
+echo "Copied to the main Codespace: $MAIN_PATH/android-apk/ ($(tr -d '\r' < "$TMP/back.txt" | grep -c .) files there)"
