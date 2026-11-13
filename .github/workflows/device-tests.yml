@@ -1,0 +1,78 @@
+# .github/workflows/device-tests.yml — Android device tests on a GitHub runner (V12-22)
+#
+# Started by device-tests.sh in this repository's Codespace, never by a push: it uploads the
+# APKs and the Maestro flows as an encrypted release asset, sets the test data as secrets and
+# dispatches this workflow. The runner starts an Android emulator (hardware accelerated) and
+# runs ci/device-tests-run.sh; the report and the screenshots of failed flows come back as the
+# artifact "device-tests-report".
+name: device-tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag holding the encrypted test bundle (made by device-tests.sh)
+        required: true
+      api:
+        description: Android API level of the emulator
+        required: true
+        default: "34"
+      only:
+        description: One flow only, on the release build (empty = every cell)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: device-tests
+  cancel-in-progress: false
+
+jobs:
+  device-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Hardware acceleration for the emulator
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::This runner has no /dev/kvm, so the Android emulator cannot run here."
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: The test bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          DEVICE_TESTS_KEY: ${{ secrets.DEVICE_TESTS_KEY }}
+        run: bash ci/device-tests-run.sh fetch
+
+      - name: Device tests
+        env:
+          API_LEVEL: ${{ inputs.api }}
+          ONLY: ${{ inputs.only }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          E2E_PEER: ${{ secrets.E2E_PEER }}
+          E2E_SPACE: ${{ secrets.E2E_SPACE }}
+          E2E_SPACE_ID: ${{ secrets.E2E_SPACE_ID }}
+          E2E_ZONE_CODE: ${{ secrets.E2E_ZONE_CODE }}
+          E2E_PERSONA: ${{ secrets.E2E_PERSONA }}
+          E2E_PERSONA_DEFAULT: ${{ secrets.E2E_PERSONA_DEFAULT }}
+          E2E_LINK_ORIGIN: ${{ secrets.E2E_LINK_ORIGIN }}
+        run: bash ci/device-tests-run.sh run
+
+      - name: Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-tests-report
+          path: device-tests-out/
+          retention-days: 7
+          if-no-files-found: warn

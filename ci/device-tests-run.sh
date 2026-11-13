@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+# =============================================================================
+# ci/device-tests-run.sh — runs on the GitHub runner of .github/workflows/device-tests.yml
+# (Classroom Platform v12.1 · V12-22). Not meant to be run by hand.
+#
+#   fetch   downloads the release asset device-tests.sh uploaded and decrypts it with the
+#           one-run key DEVICE_TESTS_KEY: the APKs, the Maestro flows (apps/mobile/e2e) and the
+#           server address
+#   run     starts an Android emulator and runs the cells:
+#             1. the debug build's instrumented tests (am instrument)
+#             2. the release build: every Maestro flow
+#             3. expired-session, with the preview build as a second installation
+#             4. the release build on a small phone screen and on a tablet screen (smoke)
+#           and writes device-tests-out/: report.txt and the screenshots of failed flows
+#
+# The test data comes in as environment variables (repository secrets); the password and the
+# email are taken out of every log this writes.
+# =============================================================================
+set -Euo pipefail
+export LC_ALL=C
+
+WORK="$PWD/device-tests-work"
+BUNDLE="$WORK/bundle"
+OUTDIR="$PWD/device-tests-out"
+REPORT="$OUTDIR/report.txt"
+
+note() { printf '%s\n' "$*" | tee -a "$REPORT"; }
+fail() { note "STOPPED: $*"; exit 1; }
+
+fetch() {
+  mkdir -p "$WORK" "$OUTDIR"
+  : "${TAG:?}" "${DEVICE_TESTS_KEY:?the DEVICE_TESTS_KEY secret is missing}"
+  gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p 'bundle.tgz.enc' -D "$WORK" --clobber || fail "the release $TAG has no bundle.tgz.enc."
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:DEVICE_TESTS_KEY -in "$WORK/bundle.tgz.enc" -out "$WORK/bundle.tgz" || fail "the bundle could not be decrypted (DEVICE_TESTS_KEY does not match)."
+  mkdir -p "$BUNDLE"
+  tar -xzf "$WORK/bundle.tgz" -C "$BUNDLE" || fail "the bundle could not be unpacked."
+  rm -f "$WORK/bundle.tgz.enc" "$WORK/bundle.tgz"
+  ls -l "$BUNDLE/apks"
+}
+
+run() {
+  mkdir -p "$OUTDIR"
+  : > "$REPORT"
+  local api="${API_LEVEL:-34}"
+  case "$api" in ''|*[!0-9]*) fail "API level must be a number." ;; esac
+  # shellcheck disable=SC1091
+  . "$BUNDLE/meta.env"
+  note "Classroom device tests (V12-22) — bundle $BUNDLE_STAMP, Android API $api, GitHub runner"
+
+  local missing=() name
+  for name in E2E_EMAIL E2E_PASSWORD E2E_PEER E2E_SPACE E2E_SPACE_ID E2E_ZONE_CODE E2E_PERSONA E2E_PERSONA_DEFAULT; do
+    [ -n "${!name:-}" ] || missing+=("$name")
+  done
+  [ "${#missing[@]}" -eq 0 ] || fail "test data secrets missing: ${missing[*]} (device-tests.sh sets them)."
+
+  local code
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/healthz" || true)"
+  [ "$code" = 200 ] || fail "the server at $API_URL/healthz answered HTTP ${code:-none}: is it running, are ports 4000 and 5173 public?"
+  note "Server: $API_URL answers /healthz."
+
+  # --- Java, SDK, emulator, Maestro --------------------------------------------------------
+  export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+  export PATH="$JAVA_HOME/bin:$PATH"
+  export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+  local sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+  local avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+  [ -x "$sdkmanager" ] || fail "no sdkmanager in $ANDROID_HOME on this runner."
+  local image="system-images;android-$api;google_apis;x86_64"
+  yes 2>/dev/null | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+  "$sdkmanager" --install "emulator" "platform-tools" "$image" > "$OUTDIR/sdkmanager.log" 2>&1 || fail "the emulator or the system image could not be installed."
+  export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+  export ANDROID_AVD_HOME="$WORK/avd"
+  mkdir -p "$ANDROID_AVD_HOME"
+  echo no | "$avdmanager" create avd -n classroom -k "$image" -d pixel_6 --force > "$OUTDIR/avd.log" 2>&1 || fail "the emulator profile could not be created."
+  printf 'hw.ramSize=4096\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/classroom.avd/config.ini"
+
+  local maestro_version="${MAESTRO_VERSION:-1.40.0}"
+  curl -fsSL --retry 3 -o "$WORK/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$maestro_version/maestro.zip" || fail "Maestro $maestro_version could not be downloaded."
+  unzip -q -o "$WORK/maestro.zip" -d "$WORK"
+  export PATH="$WORK/maestro/bin:$PATH"
+  export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true MAESTRO_DISABLE_UPDATE_CHECK=true
+
+  export ANDROID_SERIAL=emulator-5554
+  adb start-server >/dev/null 2>&1
+  emulator -avd classroom -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on -memory 4096 > "$OUTDIR/emulator.log" 2>&1 &
+  local emu=$!
+  trap 'adb emu kill >/dev/null 2>&1 || kill '"$emu"' 2>/dev/null' EXIT
+  local booted=no
+  for _ in $(seq 1 120); do
+    kill -0 "$emu" 2>/dev/null || break
+    [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { booted=yes; break; }
+    sleep 5
+  done
+  [ "$booted" = yes ] || fail "the emulator did not start (see emulator.log)."
+  for key in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$key" 0 >/dev/null 2>&1; done
+  note "Emulator: Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $api), Pixel 6 profile, Maestro $maestro_version."
+
+  # --- the cells ---------------------------------------------------------------------------
+  RESULTS=()
+  FAILED_ANY=0
+  local apks="$BUNDLE/apks" e2e="$BUNDLE/e2e"
+
+  if [ -z "${ONLY:-}" ]; then
+    # 1. Instrumented tests of the debug build.
+    adb install -r "$apks/development-debug.apk" > "$OUTDIR/install.log" 2>&1
+    adb install -r "$apks/development-debug-androidTest.apk" >> "$OUTDIR/install.log" 2>&1
+    adb shell am instrument -w -r com.classroom.app.dev.test/androidx.test.runner.AndroidJUnitRunner > "$OUTDIR/instrumented.log" 2>&1
+    local summary
+    summary="$(grep -E '^OK \(|^FAILURES!!!|^Tests run:' "$OUTDIR/instrumented.log" | tr -d '\r' | tr '\n' ' ')"
+    if grep -q '^OK (' "$OUTDIR/instrumented.log"; then cell "instrumented tests (debug build)" "passed: ${summary% }"
+    else cell "instrumented tests (debug build)" "FAILED: ${summary:-no result} (see instrumented.log)"; fi
+    adb uninstall com.classroom.app.dev.test >/dev/null 2>&1
+    adb uninstall com.classroom.app.dev >/dev/null 2>&1
+  fi
+
+  # 2. The release build, every flow (or the one asked for).
+  adb install -r "$apks/development-release.apk" >> "$OUTDIR/install.log" 2>&1 || fail "the release APK could not be installed."
+  if [ -n "${ONLY:-}" ]; then
+    flows release "$e2e" --only "$ONLY"
+  else
+    flows release "$e2e"
+    # 3. The expired session, with the preview build as the second installation (only for this
+    #    flow: both builds open classroom:// links).
+    if adb install -r "$apks/preview-release.apk" >> "$OUTDIR/install.log" 2>&1; then
+      APP_ID_SECOND=com.classroom.app.preview flows release-expired-session "$e2e" --only expired-session
+      adb uninstall com.classroom.app.preview >/dev/null 2>&1
+    else
+      cell release-expired-session "did not run: the preview APK could not be installed"
+    fi
+    # 4. Screen sizes.
+    adb shell wm size 720x1280 >/dev/null; adb shell wm density 320 >/dev/null
+    flows release-small-screen "$e2e" --smoke
+    adb shell wm size 1600x2560 >/dev/null; adb shell wm density 320 >/dev/null
+    flows release-tablet-screen "$e2e" --smoke
+    adb shell wm size reset >/dev/null; adb shell wm density reset >/dev/null
+  fi
+
+  # --- report ------------------------------------------------------------------------------
+  find "$OUTDIR" -type f -name '*.png' ! -name '*❌*' -delete 2>/dev/null
+  redact "$OUTDIR"
+  note ""
+  note "Device matrix cell: emulator, Android API $api, Pixel 6 profile (GitHub runner)"
+  local r
+  for r in "${RESULTS[@]}"; do note "  ${r%%|*}: ${r#*|}"; done
+  note ""
+  note "The debug build runs its instrumented tests here; its Maestro flows need Metro and the source"
+  note "tree. Not covered by an emulator: push notifications (need Firebase), audio interruptions by"
+  note "calls, low storage, speed on mid-range phones (real devices, V11-45)."
+  {
+    echo "### Device tests — Android API $api"
+    for r in "${RESULTS[@]}"; do echo "- **${r%%|*}**: ${r#*|}"; done
+  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  [ "$FAILED_ANY" = 0 ]
+}
+
+cell() { RESULTS+=("$1|$2"); case "$2" in passed*) ;; *) FAILED_ANY=1 ;; esac; }
+
+flows() {
+  local name="$1" e2e="$2"; shift 2
+  local log="$OUTDIR/flows-$name.log" rc line passed failed skipped shown
+  echo "Maestro: $name ..."
+  (cd "$e2e/.." && APP_ID=com.classroom.app.dev bash e2e/run.sh --platform android --output "$OUTDIR/$name" "$@") > "$log" 2>&1
+  rc=$?
+  line="$(grep '^E2E-RESULT ' "$log" | tail -n 1)"
+  if [ -z "$line" ]; then cell "$name" "did not run (see flows-$name.log)"; return; fi
+  passed="$(sed -n 's/.* passed=\([^ ]*\) failed=.*/\1/p' <<< "$line")"
+  failed="$(sed -n 's/.* failed=\([^ ]*\) skipped=.*/\1/p' <<< "$line")"
+  skipped="$(sed -n 's/.* skipped=\(.*\)$/\1/p' <<< "$line")"
+  shown="${passed:-none}"
+  if [ "$rc" = 0 ] && [ -z "$failed" ]; then
+    cell "$name" "passed: ${shown//,/, }${skipped:+ · skipped: ${skipped//,/, }}"
+  else
+    cell "$name" "FAILED: ${failed//,/, } · passed: ${shown//,/, }${skipped:+ · skipped: ${skipped//,/, }}"
+  fi
+}
+
+# The password and the email of the test account never stay in a log.
+redact() {
+  local file
+  while IFS= read -r -d '' file; do
+    perl -i -pe 'BEGIN { @s = grep { length } map { quotemeta } @ENV{qw(E2E_PASSWORD E2E_EMAIL)} } for my $s (@s) { s/$s/[redacted]/g }' "$file" 2>/dev/null || true
+  done < <(find "$1" -type f \( -name '*.log' -o -name '*.txt' -o -name '*.json' -o -name '*.yaml' \) -print0)
+}
+
+case "${1:-}" in
+  fetch) fetch ;;
+  run) run ;;
+  *) echo "Usage: bash ci/device-tests-run.sh fetch|run (from .github/workflows/device-tests.yml)" >&2; exit 2 ;;
+esac
