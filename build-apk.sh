@@ -36,6 +36,9 @@ esac
 
 MAIN_REPO="${MAIN_REPO:-Goldenboypy/sfuclass_07}"
 MAIN_PATH="${MAIN_PATH:-/workspaces/sfuclass_07}"
+# In the main Codespace, outside its repository: every connection sees /workspaces, while /tmp
+# can differ from one connection to the next.
+XFER="/workspaces/.classroom-transfer"
 APP_DIR="/workspaces/classroom-app"
 LOGDIR="/workspaces/apk-build-logs"
 REPORT="/workspaces/apk-build-report.txt"
@@ -90,27 +93,29 @@ note "Main Codespace: $MAIN (it starts if it was stopped)"
 # 1. The working tree of the main Codespace
 # -----------------------------------------------------------------------------
 echo "Packing the main Codespace's working tree ..."
-"${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" >"$TMP/remote.txt" 2>"$LOGDIR/remote.log" <<'REMOTE' || { tail -n 20 "$LOGDIR/remote.log" | quote_log; stop "the main Codespace could not be reached over gh codespace ssh."; }
+"${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" "$XFER" >"$TMP/remote.txt" 2>"$LOGDIR/remote.log" <<'REMOTE' || { tail -n 20 "$LOGDIR/remote.log" | quote_log; stop "the main Codespace could not be reached over gh codespace ssh."; }
 set -euo pipefail
 cd "$1"
 # The folder the APKs come back to ignores itself, so it is never packed or committed.
 mkdir -p android-apk && printf '*\n' > android-apk/.gitignore
 umask 077
-git ls-files -co --exclude-standard -z | tar --null --ignore-failed-read -T - -czf /tmp/classroom-src.tgz 2>/dev/null
-{ grep -E '^VITE_KT_(ROOT|VRF)_PUBLIC_KEY=' apps/web/.env.local 2>/dev/null || true; } > /tmp/classroom-kt.env
+rm -rf -- "${2:?}" && mkdir -p "$2"
+git ls-files -co --exclude-standard -z | tar --null --ignore-failed-read -T - -czf "$2/classroom-src.tgz" 2>/dev/null
+{ grep -E '^VITE_KT_(ROOT|VRF)_PUBLIC_KEY=' apps/web/.env.local 2>/dev/null || true; } > "$2/classroom-kt.env"
 printf 'commit=%s\n' "$(git rev-parse --short HEAD)"
 printf 'subject=%s\n' "$(git log -1 --format=%s | tr -d '\n' | cut -c1-120)"
 printf 'uncommitted=%s\n' "$(git status --porcelain | wc -l | tr -d ' ')"
-printf 'size=%s\n' "$(du -h /tmp/classroom-src.tgz | cut -f1)"
+printf 'size=%s\n' "$(du -h "$2/classroom-src.tgz" | cut -f1)"
 REMOTE
 commit="$(sed -n 's/^commit=//p' "$TMP/remote.txt")"
 [ -n "$commit" ] || stop "the main Codespace did not answer as expected (see $LOGDIR/remote.log)."
 note "Source: commit $commit — $(sed -n 's/^subject=//p' "$TMP/remote.txt"); $(sed -n 's/^uncommitted=//p' "$TMP/remote.txt") uncommitted change(s) included; packed $(sed -n 's/^size=//p' "$TMP/remote.txt")"
 
 echo "Copying it here ..."
-"${GH[@]}" codespace cp -c "$MAIN" 'remote:/tmp/classroom-src.tgz' 'remote:/tmp/classroom-kt.env' "$TMP/" >>"$LOGDIR/remote.log" 2>&1 \
-  || stop "copying from the main Codespace failed (see $LOGDIR/remote.log)."
-"${GH[@]}" codespace ssh -c "$MAIN" -- rm -f /tmp/classroom-src.tgz /tmp/classroom-kt.env >/dev/null 2>&1 || true
+copied=yes
+"${GH[@]}" codespace cp -c "$MAIN" "remote:$XFER/classroom-src.tgz" "remote:$XFER/classroom-kt.env" "$TMP/" >>"$LOGDIR/remote.log" 2>&1 || copied=no
+"${GH[@]}" codespace ssh -c "$MAIN" -- rm -rf "$XFER" >/dev/null 2>&1 || true
+[ "$copied" = yes ] || { tail -n 10 "$LOGDIR/remote.log" | quote_log; stop "copying from the main Codespace failed (see $LOGDIR/remote.log)."; }
 
 rm -rf -- "${APP_DIR:?}"
 mkdir -p "$APP_DIR"
