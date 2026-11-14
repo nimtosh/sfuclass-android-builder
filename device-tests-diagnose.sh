@@ -43,38 +43,34 @@ clean() { grep -Ev "$SECRETS" | cut -c1-300; }
       flow="$(basename "$dir")"
       echo
       echo "-- $cell / $flow"
-      python3 - "$dir" <<'PY' | clean
-import json, os, sys
-d = sys.argv[1]
-found = False
-paths = sorted(os.path.join(root, f) for root, _, files in os.walk(d) for f in files if f.startswith('commands') and f.endswith('.json'))
-for path in paths:
-    name = os.path.basename(path)
-    try:
-        data = json.load(open(path))
-    except Exception as e:
-        print(f'  {name}: unreadable ({e})'); continue
-    items = data if isinstance(data, list) else data.get('commands', []) if isinstance(data, dict) else []
-    done = 0
-    for item in items:
-        meta = item.get('metadata', {}) if isinstance(item, dict) else {}
-        status = meta.get('status')
-        if status == 'COMPLETED':
-            done += 1
-        if status in ('FAILED', 'WARNED'):
-            found = True
-            cmd = item.get('command', {})
-            key = next(iter(cmd), '?') if isinstance(cmd, dict) else '?'
-            detail = json.dumps(cmd.get(key, {}), ensure_ascii=False)[:240] if isinstance(cmd, dict) else ''
-            err = meta.get('error') or {}
-            msg = err.get('message') if isinstance(err, dict) else str(err)
-            print(f'  {status} at step {done + 1}: {key} {detail}')
-            if msg:
-                print(f'  message: {str(msg)[:400]}')
-    print(f'  ({name}: {done} steps completed)')
-if not found:
-    print('  no failed step recorded in the command files')
-PY
+      node - "$dir" <<'JS' | clean
+const fs = require('fs');
+const path = require('path');
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+  e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+const files = walk(process.argv[2]).filter((f) => /^commands.*\.json$/.test(path.basename(f))).sort();
+let found = false;
+for (const file of files) {
+  let data;
+  try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { console.log(`  ${path.basename(file)}: unreadable (${e.message})`); continue; }
+  const items = Array.isArray(data) ? data : (data && data.commands) || [];
+  let done = 0;
+  for (const item of items) {
+    const meta = (item && item.metadata) || {};
+    if (meta.status === 'COMPLETED') done += 1;
+    if (meta.status === 'FAILED' || meta.status === 'WARNED') {
+      found = true;
+      const cmd = (item && item.command) || {};
+      const key = Object.keys(cmd)[0] || '?';
+      console.log(`  ${meta.status} at step ${done + 1}: ${key} ${JSON.stringify(cmd[key] || {}).slice(0, 240)}`);
+      const msg = meta.error && (meta.error.message || meta.error);
+      if (msg) console.log(`  message: ${String(msg).slice(0, 400)}`);
+    }
+  }
+  console.log(`  (${path.basename(file)}: ${done} steps completed)`);
+}
+if (!found) console.log('  no failed step recorded in the command files');
+JS
       f="$(find "$dir" -type f -name 'maestro.log' 2>/dev/null | head -n 1)"
       if [ -n "$f" ]; then
         echo "  end of maestro.log (errors and warnings):"
