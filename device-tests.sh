@@ -129,6 +129,21 @@ if [ -z "$MAIN" ]; then
 fi
 note "Main Codespace: $MAIN"
 
+# The server's port, checked before the long steps: the API listens on 4000 (the web on 5173 is
+# not needed by the device tests).
+ports_of_main() {
+  "${GH[@]}" codespace ports -c "$MAIN" --json sourcePort,visibility --jq '.[] | "\(.sourcePort):\(.visibility)"' > "$TMP/ports.txt" 2>>"$LOGDIR/remote.log"
+}
+if ports_of_main; then
+  if ! grep -q '^4000:' "$TMP/ports.txt"; then
+    note ""
+    note "Port 4000 is not forwarded in the main Codespace: its server is not running (it listens on 4000)."
+    note "Start the server there, then run this again."
+    stop "the server's port 4000 is not forwarded."
+  fi
+  note "Main Codespace ports: $(tr '\n' ' ' < "$TMP/ports.txt")"
+fi
+
 # -----------------------------------------------------------------------------
 # 1. The extra APKs
 # -----------------------------------------------------------------------------
@@ -233,21 +248,36 @@ echo "Uploading the encrypted bundle ($(du -h "$TMP/bundle.tgz.enc" | cut -f1)) 
 health() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/healthz" 2>/dev/null || true; }
 code="$(health)"
 if [ "$code" != 200 ] && [ "$OPEN_PORTS" = 1 ]; then
-  echo "Making ports 4000 and 5173 of the main Codespace public for this run ..."
-  "${GH[@]}" codespace ports -c "$MAIN" --json sourcePort,visibility --jq '.[] | "\(.sourcePort):\(.visibility)"' > "$TMP/ports.txt" 2>>"$LOGDIR/remote.log" || true
+  ports_of_main || true
+  # 4000 (the API) always; 5173 (the web) only when it is forwarded — a port that is not there
+  # makes GitHub refuse the whole change.
+  to_open=()
   for port in 4000 5173; do
     was="$(sed -n "s/^$port://p" "$TMP/ports.txt" | head -n 1)"
-    [ -n "$was" ] && [ "$was" != public ] && PORTS_TO_RESTORE+=("$port:$was")
+    [ "$port" = 4000 ] || [ -n "$was" ] || continue
+    [ "$was" = public ] && continue
+    to_open+=("$port:public")
+    [ -n "$was" ] && PORTS_TO_RESTORE+=("$port:$was")
   done
-  "${GH[@]}" codespace ports visibility 4000:public 5173:public -c "$MAIN" >>"$LOGDIR/remote.log" 2>&1 || stop "the ports could not be made public; make 4000 and 5173 public in the main Codespace's Ports tab."
-  note "Ports 4000 and 5173: public for this run${PORTS_TO_RESTORE[*]:+ (put back afterwards: ${PORTS_TO_RESTORE[*]})}."
+  if [ "${#to_open[@]}" -gt 0 ]; then
+    echo "Making ${to_open[*]%%:*} of the main Codespace public for this run ..."
+    if ! "${GH[@]}" codespace ports visibility "${to_open[@]}" -c "$MAIN" >"$TMP/visibility.txt" 2>&1; then
+      cat "$TMP/visibility.txt" >> "$LOGDIR/remote.log"
+      note ""
+      note "GitHub refused to change the port visibility:"
+      tail -n 5 "$TMP/visibility.txt" | sed 's/^/  | /' | tee -a "$REPORT"
+      PORTS_TO_RESTORE=()
+      stop "make port 4000 public in the main Codespace's Ports tab (right click → Port Visibility → Public), then run this again without --open-ports."
+    fi
+    note "Public for this run: ${to_open[*]%%:*}${PORTS_TO_RESTORE[*]:+ (put back afterwards: ${PORTS_TO_RESTORE[*]})}."
+  fi
   for _ in 1 2 3 4 5 6; do code="$(health)"; [ "$code" = 200 ] && break; sleep 5; done
 fi
 if [ "$code" != 200 ]; then
   note ""
   note "The server is not reachable at $API_URL/healthz (HTTP ${code:-none})."
-  note "In the main Codespace: start the server; make ports 4000 and 5173 public, or run this script"
-  note "with --open-ports, which does that for the run and puts them back afterwards."
+  note "In the main Codespace: start the server and make port 4000 public, or run this script with"
+  note "--open-ports, which does that for the run and puts it back afterwards."
   stop "server not reachable."
 fi
 note "Server: $API_URL answers /healthz."
