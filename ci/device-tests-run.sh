@@ -7,6 +7,8 @@
 #           one-run key DEVICE_TESTS_KEY: the APKs, the Maestro flows (apps/mobile/e2e) and the
 #           server address
 #   run     starts an Android emulator and runs the cells:
+#             0. a sign-in probe: the sign-in flow once, then what the screen shows (a
+#                screenshot and its texts) and the app's log lines (probe-*.txt, probe-screen.png)
 #             1. the debug build's instrumented tests (am instrument)
 #             2. the release build: every Maestro flow
 #             3. expired-session, with the preview build as a second installation
@@ -115,6 +117,7 @@ run() {
 
   # 2. The release build, every flow (or the one asked for).
   adb install -r "$apks/development-release.apk" >> "$OUTDIR/install.log" 2>&1 || fail "the release APK could not be installed."
+  probe "$e2e"
   if [ -n "${ONLY:-}" ]; then
     flows release "$e2e" --only "$ONLY"
   else
@@ -136,7 +139,8 @@ run() {
   fi
 
   # --- report ------------------------------------------------------------------------------
-  find "$OUTDIR" -type f -name '*.png' ! -name '*❌*' -delete 2>/dev/null
+  # Maestro's screenshots of steps that passed are not needed; the probe's screen stays.
+  find "$OUTDIR" -path '*/.maestro/*' -type f -name '*.png' ! -name '*❌*' -delete 2>/dev/null
   redact "$OUTDIR"
   note ""
   note "Device matrix cell: emulator, Android API $api, Pixel 6 profile (GitHub runner)"
@@ -154,6 +158,39 @@ run() {
 }
 
 cell() { RESULTS+=("$1|$2"); case "$2" in passed*) ;; *) FAILED_ANY=1 ;; esac; }
+
+# The sign-in flow once on a fresh installation, then what is on the screen 45 seconds after
+# "Enter" (the flow's wait): a screenshot, the texts the screen shows and the app's log lines.
+# Not a cell of its own; it tells why sign-in does or does not reach the home screen.
+probe() {
+  local e2e="$1"
+  echo "Probe: sign-in, then the screen ..."
+  adb logcat -c >/dev/null 2>&1
+  (cd "$e2e/.." && APP_ID=com.classroom.app.dev bash e2e/run.sh --platform android --only sign-in --output "$OUTDIR/probe") > "$OUTDIR/probe-run.log" 2>&1
+  adb exec-out screencap -p > "$OUTDIR/probe-screen.png" 2>/dev/null || rm -f "$OUTDIR/probe-screen.png"
+  # The texts on the screen (text and content-desc of every element).
+  if adb shell uiautomator dump /sdcard/probe-ui.xml >/dev/null 2>&1 && adb pull /sdcard/probe-ui.xml "$WORK/probe-ui.xml" >/dev/null 2>&1; then
+    python3 - "$WORK/probe-ui.xml" > "$OUTDIR/probe-ui.txt" <<'PY'
+import re, sys, html
+xml = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+seen = []
+for attr in re.findall(r'(?:text|content-desc)="([^"]*)"', xml):
+    value = html.unescape(attr).strip()
+    if value and value not in seen:
+        seen.append(value)
+print('Texts on the screen after the sign-in attempt:')
+for value in seen:
+    print('  ' + value[:200])
+PY
+  else
+    echo "The screen's texts could not be read (uiautomator dump failed)." > "$OUTDIR/probe-ui.txt"
+  fi
+  # The app's own log lines: JavaScript (ReactNativeJS), crashes, network errors; lines that could
+  # carry a token or the password are left out.
+  adb logcat -d -v time 2>/dev/null | grep -E 'ReactNativeJS|ReactNative|AndroidRuntime|FATAL|com\.classroom|okhttp|SSL|Network|Unable to resolve' | grep -viE 'bearer |authorization|refresh_?token|access_?token|cookie|password' | tail -n 300 > "$OUTDIR/probe-logcat.txt"
+  # The app as it was: the cells after this start from the same installation.
+  adb shell am force-stop com.classroom.app.dev >/dev/null 2>&1
+}
 
 flows() {
   local name="$1" e2e="$2"; shift 2

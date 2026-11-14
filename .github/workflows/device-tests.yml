@@ -76,3 +76,5 @@ jobs:
           path: device-tests-out/
           retention-days: 7
           if-no-files-found: warn
+          # Maestro keeps its screenshots in a hidden .maestro folder.
+          include-hidden-files: true
