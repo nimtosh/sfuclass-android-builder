@@ -1,0 +1,454 @@
+device-tests diagnosis — run 20261114-182538
+
+== Report
+Classroom device tests (V12-22) — bundle 20261114-182538, Android API 34, GitHub runner
+Server: https://opulent-tribble-xr969v7jj7xjhvx6q-4000.app.github.dev answers /healthz.
+Emulator: Android 14 (API 34), Pixel 6 profile, Maestro 1.40.0.
+
+Device matrix cell: emulator, Android API 34, Pixel 6 profile (GitHub runner)
+  instrumented tests (debug build): passed: OK (8 tests)
+  release: FAILED: media · passed: sign-in, home · skipped: join-room (needs E2E_ZONE_CODE in e2e/.env); send-message (needs E2E_PEER in e2e/.env); upload-file (needs E2E_PEER in e2e/.env); space-chat (needs E2E_SPACE in e2e/.env); change-setting (needs E2E_PERSONA, E2E_PERSONA_DEFAULT in e2e/.env
+  release-expired-session: passed: none · skipped: expired-session (needs E2E_PEER in e2e/.env)
+  release-small-screen: passed: sign-in · skipped: send-message (needs E2E_PEER in e2e/.env)
+  release-tablet-screen: passed: sign-in · skipped: send-message (needs E2E_PEER in e2e/.env)
+
+The debug build runs its instrumented tests here; its Maestro flows need Metro and the source
+tree. Not covered by an emulator: push notifications (need Firebase), audio interruptions by
+calls, low storage, speed on mid-range phones (real devices, V11-45).
+
+================================================================
+== Cell release-expired-session: run.sh output (first 40 and last 60 lines)
+Device: emulator-5554 (android), app: com.classroom.app.dev, second app: com.classroom.app.preview
+
+Passed:  none
+Failed:  none
+Skipped: expired-session (needs E2E_PEER in e2e/.env)
+Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-expired-session
+E2E-RESULT passed= failed= skipped=expired-session
+  ...
+Device: emulator-5554 (android), app: com.classroom.app.dev, second app: com.classroom.app.preview
+
+Passed:  none
+Failed:  none
+Skipped: expired-session (needs E2E_PEER in e2e/.env)
+Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-expired-session
+E2E-RESULT passed= failed= skipped=expired-session
+
+================================================================
+== Cell release-small-screen: run.sh output (first 40 and last 60 lines)
+Device: emulator-5554 (android), app: com.classroom.app.dev
+
+==> sign-in
+Running on classroom
+ > Flow sign-in
+Run flow when ${E2E_FRESH == '1'} is true...
+
+Passed:  sign-in
+Failed:  none
+Skipped: send-message (needs E2E_PEER in e2e/.env)
+Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-small-screen
+E2E-RESULT passed=sign-in failed= skipped=send-message
+  ...
+Device: emulator-5554 (android), app: com.classroom.app.dev
+
+==> sign-in
+Running on classroom
+ > Flow sign-in
+Run flow when ${E2E_FRESH == '1'} is true...
+
+Passed:  sign-in
+Failed:  none
+Skipped: send-message (needs E2E_PEER in e2e/.env)
+Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-small-screen
+E2E-RESULT passed=sign-in failed= skipped=send-message
+
+-- release-small-screen / sign-in
+  (commands-(01-sign-in.yaml).json: 9 steps completed)
+  no failed step recorded in the command files
+  end of maestro.log (errors and warnings):
+  screenshots: 0  
+
+================================================================
+== Cell release-tablet-screen: run.sh output (first 40 and last 60 lines)
+Device: emulator-5554 (android), app: com.classroom.app.dev
+
+==> sign-in
+Running on classroom
+ > Flow sign-in
+Run flow when ${E2E_FRESH == '1'} is true...
+
+Passed:  sign-in
+Failed:  none
+Skipped: send-message (needs E2E_PEER in e2e/.env)
+Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-tablet-screen
+E2E-RESULT passed=sign-in failed= skipped=send-message
+  ...
+Device: emulator-5554 (android), app: com.classroom.app.dev
+
+==> sign-in
+Running on classroom
+ > Flow sign-in
+Run flow when ${E2E_FRESH == '1'} is true...
+
+Passed:  sign-in
+Failed:  none
+Skipped: send-message (needs E2E_PEER in e2e/.env)
+Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-tablet-screen
+E2E-RESULT passed=sign-in failed= skipped=send-message
+
+-- release-tablet-screen / sign-in
+  (commands-(01-sign-in.yaml).json: 9 steps completed)
+  no failed step recorded in the command files
+  end of maestro.log (errors and warnings):
+  screenshots: 0  
+
+================================================================
+== Cell release: run.sh output (first 40 and last 60 lines)
+Device: emulator-5554 (android), app: com.classroom.app.dev
+
+==> sign-in
+Running on classroom
+ > Flow sign-in
+Run flow when ${E2E_FRESH == '1'} is true...
+
+==> home
+Running on classroom
+ > Flow home
+Run ../subflows/ensure-signed-in.yaml...
+  Run launch.yaml...
+    Launch app "${APP_ID}"...  Run launch.yaml... RUNNING
+  Run launch.yaml... RUNNING
+  Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
+  Run sign-in.yaml when "Sign in to your account." is visible...
+
+==> media
+Running on classroom
+ > Flow media
+Run ../subflows/ensure-signed-in.yaml...
+  Run launch.yaml...
+    Launch app "${APP_ID}"...  Run launch.yaml... RUNNING
+  Run launch.yaml... RUNNING
+  Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
+  Run sign-in.yaml when "Sign in to your account." is visible...
+
+Assertion is false: "No file matches" is not visible
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release/media/.maestro/tests/2026-11-14_183208
+
+Passed:  sign-in home
+Failed:  media
+Skipped: join-room (needs E2E_ZONE_CODE in e2e/.env)
+Skipped: send-message (needs E2E_PEER in e2e/.env)
+Skipped: upload-file (needs E2E_PEER in e2e/.env)
+Skipped: space-chat (needs E2E_SPACE in e2e/.env)
+Skipped: change-setting (needs E2E_PERSONA, E2E_PERSONA_DEFAULT in e2e/.env)
+  ...
+Device: emulator-5554 (android), app: com.classroom.app.dev
+
+==> sign-in
+Running on classroom
+ > Flow sign-in
+Run flow when ${E2E_FRESH == '1'} is true...
+
+==> home
+Running on classroom
+ > Flow home
+Run ../subflows/ensure-signed-in.yaml...
+  Run launch.yaml...
+    Launch app "${APP_ID}"...  Run launch.yaml... RUNNING
+  Run launch.yaml... RUNNING
+  Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
+  Run sign-in.yaml when "Sign in to your account." is visible...
+
+==> media
+Running on classroom
+ > Flow media
+Run ../subflows/ensure-signed-in.yaml...
+  Run launch.yaml...
+    Launch app "${APP_ID}"...  Run launch.yaml... RUNNING
+  Run launch.yaml... RUNNING
+  Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
+  Run sign-in.yaml when "Sign in to your account." is visible...
+
+Assertion is false: "No file matches" is not visible
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release/media/.maestro/tests/2026-11-14_183208
+
+Passed:  sign-in home
+Failed:  media
+Skipped: join-room (needs E2E_ZONE_CODE in e2e/.env)
+Skipped: send-message (needs E2E_PEER in e2e/.env)
+Skipped: upload-file (needs E2E_PEER in e2e/.env)
+Skipped: space-chat (needs E2E_SPACE in e2e/.env)
+Skipped: change-setting (needs E2E_PERSONA, E2E_PERSONA_DEFAULT in e2e/.env)
+Skipped: deep-link (needs E2E_ZONE_CODE in e2e/.env)
+Skipped: push-tap (Android needs a real FCM push)
+Skipped: offline-message (needs E2E_PEER in e2e/.env)
+Skipped: offline-changes (needs E2E_PEER in e2e/.env)
+Skipped: offline-file (needs E2E_PEER in e2e/.env)
+Skipped: background-resume (needs E2E_PEER in e2e/.env)
+Skipped: microphone-permission (needs E2E_PEER in e2e/.env)
+Skipped: expired-session (needs E2E_PEER in e2e/.env)
+Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release
+E2E-RESULT passed=sign-in,home failed=media skipped=join-room,send-message,upload-file,space-chat,change-setting,deep-link,push-tap,offline-message,offline-changes,offline-file,background-resume,microphone-permission,expired-session
+
+-- release / home
+  (commands-(09-home.yaml).json: 14 steps completed)
+  no failed step recorded in the command files
+  end of maestro.log (errors and warnings):
+  screenshots: 0  
+
+-- release / media
+  FAILED at step 16: assertConditionCommand {"condition":{"notVisible":{"textRegex":"No file matches","optional":false}},"timeout":"20000","optional":false}
+  message: Assertion is false: "No file matches" is not visible
+  (commands-(10-media.yaml).json: 15 steps completed)
+  end of maestro.log (errors and warnings):
+    18:32:53.874 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "No file matches" is not visible
+    18:32:54.738 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
+    java.lang.InterruptedException: sleep interrupted
+  screenshots: 0  
+
+-- release / sign-in
+  (commands-(01-sign-in.yaml).json: 9 steps completed)
+  no failed step recorded in the command files
+  end of maestro.log (errors and warnings):
+  screenshots: 0  
+
+================================================================
+== Sign-in probe: what the screen shows 45 seconds after Enter
+Texts on the screen after the sign-in attempt:
+  Persona: Public · Teacher 1. Change persona
+  T1
+  Public
+  ▾
+  Me
+  Good evening, Teacher
+  TODAY
+  You can open Zones for up to 25 people.
+  🎥
+  Plan a Zone
+  Class 1 — lesson, Mon, Nov 16, 8:00 AM
+  Class 1 — lesson
+  Mon, Nov 16, 8:00 AM
+  Lobby
+  Class 1 — lesson, Tue, Nov 17, 8:00 AM
+  Tue, Nov 17, 8:00 AM
+  Class 1 — lesson, Wed, Nov 18, 8:00 AM
+  Wed, Nov 18, 8:00 AM
+  Class 1 — lesson, Thu, Nov 19, 8:00 AM
+  Thu, Nov 19, 8:00 AM
+  Class 1 — lesson, Fri, Nov 20, 8:00 AM
+  Fri, Nov 20, 8:00 AM
+  MESSAGES
+  No new messages.
+  COMMUNITY
+  Nothing new in your spaces.
+  NOTIFICATIONS
+  You are all caught up.
+  , Home
+  
+  Home
+  , Zones
+  
+  Zones
+  , Messages
+  
+  Messages
+  , Community
+  
+  Community
+  , Media
+  
+  Media
+  (screenshot: probe-screen.png — in the main Codespace's android-apk/device-tests-20261114-182538/)
+
+== Sign-in probe: the app's log lines (last 80)
+11-14 18:31:03.721 W/NetworkScheduler( 1411): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-14 18:31:03.721 W/NetworkScheduler( 1411): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+11-14 18:31:03.721 W/NetworkScheduler( 1411): 	at java.lang.Thread.run(Thread.java:1012)
+11-14 18:31:04.208 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 123 [CONTEXT service_id=218 ]
+11-14 18:31:04.348 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 123 [CONTEXT service_id=218 ]
+11-14 18:31:04.394 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:7 result: 1 elapsed_millis: 228 uptime_millis: 228 exec_start_elapsed_seconds: 123 [CONTEXT service_id=218 ]
+11-14 18:31:04.560 I/ThreadNetworkModuleInit( 1469): Initializing runtime states: 12 [CONTEXT service_id=305 ]
+11-14 18:31:04.561 I/ThreadNetworkModuleInit( 1469): Enabled component com.google.android.gms.threadnetwork.ui.ShareCredentialsActivity [CONTEXT service_id=305 ]
+11-14 18:31:04.710 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 124 [CONTEXT service_id=218 ]
+11-14 18:31:04.715 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:7 result: 1 elapsed_millis: 606 uptime_millis: 606 exec_start_elapsed_seconds: 123 [CONTEXT service_id=218 ]
+11-14 18:31:04.718 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:5 result: 2 elapsed_millis: 41 uptime_millis: 41 exec_start_elapsed_seconds: 124 [CONTEXT service_id=218 ]
+11-14 18:31:04.797 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 124 [CONTEXT service_id=218 ]
+11-14 18:31:04.798 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 124 [CONTEXT service_id=218 ]
+11-14 18:31:04.798 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 29 uptime_millis: 29 exec_start_elapsed_seconds: 124 [CONTEXT service_id=218 ]
+11-14 18:31:04.802 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 15 uptime_millis: 15 exec_start_elapsed_seconds: 124 [CONTEXT service_id=218 ]
+11-14 18:31:04.844 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 124 [CONTEXT service_id=218 ]
+11-14 18:31:04.862 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 124 [CONTEXT service_id=218 ]
+11-14 18:31:04.863 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:5 result: 2 elapsed_millis: 37 uptime_millis: 37 exec_start_elapsed_seconds: 124 [CONTEXT service_id=218 ]
+11-14 18:31:04.893 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 9 uptime_millis: 9 exec_start_elapsed_seconds: 124 [CONTEXT service_id=218 ]
+11-14 18:31:04.946 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.udc.service.UdcContextInitService started execution. cause:5 exec_start_elapsed_seconds: 124 [CONTEXT service_id=218 ]
+11-14 18:31:04.958 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.udc.service.UdcContextInitService finished executing. cause:5 result: 1 elapsed_millis: 40 uptime_millis: 40 exec_start_elapsed_seconds: 124 [CONTEXT service_id=218 ]
+11-14 18:31:05.348 E/FrameTracker( 4987): force finish cuj, time out: J<IME_INSETS_ANIMATION::1@0@com.classroom.app.dev>
+11-14 18:31:08.824 W/NetworkScheduler( 1411): The extras of the task (com.google.android.gms.ocr.service.ModelCleanUpTaskService:type_[4]) are not valid to be persisted so that the task is not persisted [CONTEXT service_id=218 ]
+11-14 18:31:08.824 W/NetworkScheduler( 1411): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+11-14 18:31:08.824 W/NetworkScheduler( 1411): 	at awaz.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):10)
+11-14 18:31:08.824 W/NetworkScheduler( 1411): 	at byui.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):44)
+11-14 18:31:08.824 W/NetworkScheduler( 1411): 	at bytb.n(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
+11-14 18:31:08.824 W/NetworkScheduler( 1411): 	at bytb.u(:com.google.android.gms@231818047@23.18.18 (190800-535401451):20)
+11-14 18:31:08.824 W/NetworkScheduler( 1411): 	at bytb.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
+11-14 18:31:08.824 W/NetworkScheduler( 1411): 	at byot.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):9)
+11-14 18:31:08.824 W/NetworkScheduler( 1411): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+11-14 18:31:08.824 W/NetworkScheduler( 1411): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+11-14 18:31:08.824 W/NetworkScheduler( 1411): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-14 18:31:08.824 W/NetworkScheduler( 1411): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-14 18:31:08.824 W/NetworkScheduler( 1411): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+11-14 18:31:08.824 W/NetworkScheduler( 1411): 	at java.lang.Thread.run(Thread.java:1012)
+11-14 18:31:08.884 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 128 [CONTEXT service_id=218 ]
+11-14 18:31:09.086 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 128 [CONTEXT service_id=218 ]
+11-14 18:31:09.088 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:7 result: 3 elapsed_millis: 93 uptime_millis: 93 exec_start_elapsed_seconds: 128 [CONTEXT service_id=218 ]
+11-14 18:31:09.106 W/NetworkScheduler( 1411): Immediate task was not started com.google.android.gms/.tapandpay.gcmtask.TapAndPayGcmTaskService{u=0 tag="hce.dynamic_aid_registration.oneoff" trigger=window{start=0s,end=1s,earliest=0s,latest=0s} requirements=[NET_ANY,PREFERRED_CHARGING] attributes=[] s
+11-14 18:31:09.174 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:7 result: 1 elapsed_millis: 194 uptime_millis: 194 exec_start_elapsed_seconds: 128 [CONTEXT service_id=218 ]
+11-14 18:31:09.195 W/.gms.persistent( 1411): Accessing hidden method Landroid/net/ConnectivityManager;->isNetworkSupported(I)Z (max-target-p, reflection, denied)
+11-14 18:31:09.195 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 128 [CONTEXT service_id=218 ]
+11-14 18:31:09.196 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:7 result: 3 elapsed_millis: 37 uptime_millis: 37 exec_start_elapsed_seconds: 128 [CONTEXT service_id=218 ]
+11-14 18:31:09.209 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 128 [CONTEXT service_id=218 ]
+11-14 18:31:09.209 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 10 uptime_millis: 10 exec_start_elapsed_seconds: 128 [CONTEXT service_id=218 ]
+11-14 18:31:09.252 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 128 [CONTEXT service_id=218 ]
+11-14 18:31:09.281 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 128 [CONTEXT service_id=218 ]
+11-14 18:31:09.285 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 55 uptime_millis: 55 exec_start_elapsed_seconds: 128 [CONTEXT service_id=218 ]
+11-14 18:31:09.316 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 129 [CONTEXT service_id=218 ]
+11-14 18:31:09.322 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 47 uptime_millis: 47 exec_start_elapsed_seconds: 128 [CONTEXT service_id=218 ]
+11-14 18:31:09.338 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 7 uptime_millis: 7 exec_start_elapsed_seconds: 129 [CONTEXT service_id=218 ]
+11-14 18:31:09.393 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.phenotype.service.sync.PhenotypeConfigurator started execution. cause:5 exec_start_elapsed_seconds: 129 [CONTEXT service_id=218 ]
+11-14 18:31:09.443 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 129 [CONTEXT service_id=218 ]
+11-14 18:31:09.462 I/NetworkScheduler.Stats( 1411): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 34 uptime_millis: 34 exec_start_elapsed_seconds: 129 [CONTEXT service_id=218 ]
+11-14 18:31:09.570 I/AndroidRuntime( 4631): VM exiting with result code 0.
+11-14 18:31:09.793 W/resolv  (  334): SSL_connect ssl error =5, mark 0xf0065: Connection refused
+11-14 18:31:10.740 D/AndroidRuntime( 5853): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-14 18:31:10.743 I/DeviceStatusMonitor( 1555): DeviceStatusMonitor.notifyIfNetworkChanged():179 notifyIfNetworkChanged: newState = NON_METERED, airplaneModeOn = false, notifyAnyway = false
+11-14 18:31:10.745 I/AndroidRuntime( 5853): Using default boot image
+11-14 18:31:10.745 I/AndroidRuntime( 5853): Leaving lock profiling enabled
+11-14 18:31:10.848 I/ThreadNetworkModuleInit( 1469): phenotype flags updated [CONTEXT service_id=305 ]
+11-14 18:31:10.864 I/ThreadNetworkModuleInit( 1469): Enabled component com.google.android.gms.threadnetwork.ui.ShareCredentialsActivity [CONTEXT service_id=305 ]
+11-14 18:31:10.881 D/AndroidRuntime( 5853): Calling main entry com.android.commands.uiautomator.Launcher
+11-14 18:31:10.940 W/NetworkScheduler.Filter( 1411): Ignored malformed rule: 
+11-14 18:31:11.599 I/ServiceWatcher(  520): [network] disconnected from 10131/com.google.android.gms/com.google.android.location.network.NetworkLocationService@2
+11-14 18:31:11.599 D/ConnectivityService(  520): releasing NetworkRequest [ REQUEST id=102, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ] (release request)
+11-14 18:31:11.612 W/ActivityManager(  520): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 120994ms for connection
+11-14 18:31:11.726 I/ProviderInstaller( 5879): Installed default security provider GmsCore_OpenSSL
+11-14 18:31:11.843 I/ServiceWatcher(  520): [network] connected to {com.google.android.gms/com.google.android.location.network.NetworkLocationService}
+11-14 18:31:11.892 W/.gms.persistent( 5879): Accessing hidden method Landroid/net/ConnectivityManager;->isNetworkTypeMobile(I)Z (max-target-p, reflection, denied)
+11-14 18:31:11.903 D/ConnectivityService(  520): requestNetwork for uid/pid:10131/5879 activeRequest: null callbackRequest: 145 [NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms Underl
+11-14 18:31:11.905 D/WifiNetworkFactory(  520): got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ]
+11-14 18:31:11.906 D/UntrustedWifiNetworkFactory(  520): got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ]
+11-14 18:31:11.909 D/OemPaidWifiNetworkFactory(  520): got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ]
+11-14 18:31:11.910 D/MultiInternetWifiNetworkFactory(  520): got request NetworkRequest [ REQUEST id=145, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ]
+11-14 18:31:11.988 D/AndroidRuntime( 5853): Shutting down VM
+11-14 18:31:12.106 I/NetworkScheduler( 5879): Using standalone scheduling engine [CONTEXT service_id=218 ]
+11-14 18:31:12.345 W/NetworkScheduler.Filter( 5879): Ignored malformed rule: 
+11-14 18:31:12.583 I/ProviderInstaller( 5993): Installed default security provider GmsCore_OpenSSL
+
+== Sign-in probe: Maestro's output
+Device: emulator-5554 (android), app: com.classroom.app.dev
+
+==> sign-in
+CI detected and MAESTRO_CLI_NO_ANALYTICS environment variable set, analytics disabled.
+Running on classroom
+ > Flow sign-in
+Run flow when ${E2E_FRESH == '1'} is true...
+
+Passed:  sign-in
+Failed:  none
+Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/probe
+E2E-RESULT passed=sign-in failed= skipped=
+
+== install.log (last 15 lines)
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+
+== instrumented.log (last 15 lines)
+INSTRUMENTATION_STATUS: class=com.classroom.app.KeystoreSecureStoreTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=aLostKeyEmptiesTheStoreInsteadOfFailing
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 1.468
+
+OK (8 tests)
+
+
+INSTRUMENTATION_CODE: -1
+
+== emulator.log (last 15 lines)
+INFO         |   androidboot.vbmeta.size=6656
+INFO         |   androidboot.veritymode=enforcing
+WARNING: cannnot unmap ptr 0x7c1e34a01000 as it is in the protected range from 0x7c1d34a00000 to 0x7c1e34c00000
+pc_memory_init: above 4g size: 40000000
+INFO         | Monitoring duration of emulator setup.
+INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Successfully initialized netsim WiFi
+INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
+INFO         | setDisplayActiveConfig: id:0, 1080x2400
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
+INFO         | Boot completed in 38494 ms
+INFO         | Increasing screen off timeout, logcat buffer size to 2M.
+
+== avd.log (last 15 lines)
+Loading local repository...                                                     [=========                              ] 25% Loading local repository...       Auto-selecting single ABI x86_64
+
+== sdkmanager.log (last 15 lines)
+Loading package information...                                                  Loading local repository...                                                     [                                       ] 3% Loading local repository...        [                                       ] 3% Fetch remote
+
+
+== Files that came back
+./avd.log
+./emulator.log
+./flows-release-expired-session.log
+./flows-release-small-screen.log
+./flows-release-tablet-screen.log
+./flows-release.log
+./install.log
+./instrumented.log
+./probe-logcat.txt
+./probe-run.log
+./probe-screen.png
+./probe-ui.txt
+./probe/sign-in/.maestro/tests/2026-11-14_183008/ai-(sign-in).json
+./probe/sign-in/.maestro/tests/2026-11-14_183008/ai-report-sign-in.html
+./probe/sign-in/.maestro/tests/2026-11-14_183008/commands-(01-sign-in.yaml).json
+./probe/sign-in/.maestro/tests/2026-11-14_183008/maestro.log
+./release-small-screen/sign-in/.maestro/tests/2026-11-14_183304/ai-(sign-in).json
+./release-small-screen/sign-in/.maestro/tests/2026-11-14_183304/ai-report-sign-in.html
+./release-small-screen/sign-in/.maestro/tests/2026-11-14_183304/commands-(01-sign-in.yaml).json
+./release-small-screen/sign-in/.maestro/tests/2026-11-14_183304/maestro.log
+./release-tablet-screen/sign-in/.maestro/tests/2026-11-14_183327/ai-(sign-in).json
+./release-tablet-screen/sign-in/.maestro/tests/2026-11-14_183327/ai-report-sign-in.html
+./release-tablet-screen/sign-in/.maestro/tests/2026-11-14_183327/commands-(01-sign-in.yaml).json
+./release-tablet-screen/sign-in/.maestro/tests/2026-11-14_183327/maestro.log
+./release/home/.maestro/tests/2026-11-14_183140/ai-(home).json
+./release/home/.maestro/tests/2026-11-14_183140/ai-report-home.html
+./release/home/.maestro/tests/2026-11-14_183140/commands-(09-home.yaml).json
+./release/home/.maestro/tests/2026-11-14_183140/maestro.log
+./release/media/.maestro/tests/2026-11-14_183208/ai-(media).json
+./release/media/.maestro/tests/2026-11-14_183208/ai-report-media.html
+./release/media/.maestro/tests/2026-11-14_183208/commands-(10-media.yaml).json
+./release/media/.maestro/tests/2026-11-14_183208/maestro.log
+./release/sign-in/.maestro/tests/2026-11-14_183115/ai-(sign-in).json
+./release/sign-in/.maestro/tests/2026-11-14_183115/ai-report-sign-in.html
+./release/sign-in/.maestro/tests/2026-11-14_183115/commands-(01-sign-in.yaml).json
+./release/sign-in/.maestro/tests/2026-11-14_183115/maestro.log
+./report.txt
+./sdkmanager.log

@@ -8,6 +8,7 @@
 #                                         Codespace version: Codespaces have no /dev/kvm)
 #   ci/device-tests-run.sh                what the GitHub runner does: emulator, flows, report
 #   .github/workflows/device-tests.yml    the workflow (started only by device-tests.sh)
+#   device-tests-diagnose.sh              why flows failed: steps, messages, the sign-in probe
 # then commits them and pushes them (this repository holds no secrets; the
 # workflow must be on GitHub to be started). A workflow file can only be pushed
 # with the "workflow" permission: if it is missing, the script says the one
@@ -163,6 +164,21 @@ if [ -z "$MAIN" ]; then
 fi
 note "Main Codespace: $MAIN"
 
+# The server's port, checked before the long steps: the API listens on 4000 (the web on 5173 is
+# not needed by the device tests).
+ports_of_main() {
+  "${GH[@]}" codespace ports -c "$MAIN" --json sourcePort,visibility --jq '.[] | "\(.sourcePort):\(.visibility)"' > "$TMP/ports.txt" 2>>"$LOGDIR/remote.log"
+}
+if ports_of_main; then
+  if ! grep -q '^4000:' "$TMP/ports.txt"; then
+    note ""
+    note "Port 4000 is not forwarded in the main Codespace: its server is not running (it listens on 4000)."
+    note "Start the server there, then run this again."
+    stop "the server's port 4000 is not forwarded."
+  fi
+  note "Main Codespace ports: $(tr '\n' ' ' < "$TMP/ports.txt")"
+fi
+
 # -----------------------------------------------------------------------------
 # 1. The extra APKs
 # -----------------------------------------------------------------------------
@@ -267,21 +283,36 @@ echo "Uploading the encrypted bundle ($(du -h "$TMP/bundle.tgz.enc" | cut -f1)) 
 health() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/healthz" 2>/dev/null || true; }
 code="$(health)"
 if [ "$code" != 200 ] && [ "$OPEN_PORTS" = 1 ]; then
-  echo "Making ports 4000 and 5173 of the main Codespace public for this run ..."
-  "${GH[@]}" codespace ports -c "$MAIN" --json sourcePort,visibility --jq '.[] | "\(.sourcePort):\(.visibility)"' > "$TMP/ports.txt" 2>>"$LOGDIR/remote.log" || true
+  ports_of_main || true
+  # 4000 (the API) always; 5173 (the web) only when it is forwarded — a port that is not there
+  # makes GitHub refuse the whole change.
+  to_open=()
   for port in 4000 5173; do
     was="$(sed -n "s/^$port://p" "$TMP/ports.txt" | head -n 1)"
-    [ -n "$was" ] && [ "$was" != public ] && PORTS_TO_RESTORE+=("$port:$was")
+    [ "$port" = 4000 ] || [ -n "$was" ] || continue
+    [ "$was" = public ] && continue
+    to_open+=("$port:public")
+    [ -n "$was" ] && PORTS_TO_RESTORE+=("$port:$was")
   done
-  "${GH[@]}" codespace ports visibility 4000:public 5173:public -c "$MAIN" >>"$LOGDIR/remote.log" 2>&1 || stop "the ports could not be made public; make 4000 and 5173 public in the main Codespace's Ports tab."
-  note "Ports 4000 and 5173: public for this run${PORTS_TO_RESTORE[*]:+ (put back afterwards: ${PORTS_TO_RESTORE[*]})}."
+  if [ "${#to_open[@]}" -gt 0 ]; then
+    echo "Making ${to_open[*]%%:*} of the main Codespace public for this run ..."
+    if ! "${GH[@]}" codespace ports visibility "${to_open[@]}" -c "$MAIN" >"$TMP/visibility.txt" 2>&1; then
+      cat "$TMP/visibility.txt" >> "$LOGDIR/remote.log"
+      note ""
+      note "GitHub refused to change the port visibility:"
+      tail -n 5 "$TMP/visibility.txt" | sed 's/^/  | /' | tee -a "$REPORT"
+      PORTS_TO_RESTORE=()
+      stop "make port 4000 public in the main Codespace's Ports tab (right click → Port Visibility → Public), then run this again without --open-ports."
+    fi
+    note "Public for this run: ${to_open[*]%%:*}${PORTS_TO_RESTORE[*]:+ (put back afterwards: ${PORTS_TO_RESTORE[*]})}."
+  fi
   for _ in 1 2 3 4 5 6; do code="$(health)"; [ "$code" = 200 ] && break; sleep 5; done
 fi
 if [ "$code" != 200 ]; then
   note ""
   note "The server is not reachable at $API_URL/healthz (HTTP ${code:-none})."
-  note "In the main Codespace: start the server; make ports 4000 and 5173 public, or run this script"
-  note "with --open-ports, which does that for the run and puts them back afterwards."
+  note "In the main Codespace: start the server and make port 4000 public, or run this script with"
+  note "--open-ports, which does that for the run and puts it back afterwards."
   stop "server not reachable."
 fi
 note "Server: $API_URL answers /healthz."
@@ -348,6 +379,8 @@ write_1() {
 #           one-run key DEVICE_TESTS_KEY: the APKs, the Maestro flows (apps/mobile/e2e) and the
 #           server address
 #   run     starts an Android emulator and runs the cells:
+#             0. a sign-in probe: the sign-in flow once, then what the screen shows (a
+#                screenshot and its texts) and the app's log lines (probe-*.txt, probe-screen.png)
 #             1. the debug build's instrumented tests (am instrument)
 #             2. the release build: every Maestro flow
 #             3. expired-session, with the preview build as a second installation
@@ -456,6 +489,7 @@ run() {
 
   # 2. The release build, every flow (or the one asked for).
   adb install -r "$apks/development-release.apk" >> "$OUTDIR/install.log" 2>&1 || fail "the release APK could not be installed."
+  probe "$e2e"
   if [ -n "${ONLY:-}" ]; then
     flows release "$e2e" --only "$ONLY"
   else
@@ -477,7 +511,8 @@ run() {
   fi
 
   # --- report ------------------------------------------------------------------------------
-  find "$OUTDIR" -type f -name '*.png' ! -name '*❌*' -delete 2>/dev/null
+  # Maestro's screenshots of steps that passed are not needed; the probe's screen stays.
+  find "$OUTDIR" -path '*/.maestro/*' -type f -name '*.png' ! -name '*❌*' -delete 2>/dev/null
   redact "$OUTDIR"
   note ""
   note "Device matrix cell: emulator, Android API $api, Pixel 6 profile (GitHub runner)"
@@ -495,6 +530,39 @@ run() {
 }
 
 cell() { RESULTS+=("$1|$2"); case "$2" in passed*) ;; *) FAILED_ANY=1 ;; esac; }
+
+# The sign-in flow once on a fresh installation, then what is on the screen 45 seconds after
+# "Enter" (the flow's wait): a screenshot, the texts the screen shows and the app's log lines.
+# Not a cell of its own; it tells why sign-in does or does not reach the home screen.
+probe() {
+  local e2e="$1"
+  echo "Probe: sign-in, then the screen ..."
+  adb logcat -c >/dev/null 2>&1
+  (cd "$e2e/.." && APP_ID=com.classroom.app.dev bash e2e/run.sh --platform android --only sign-in --output "$OUTDIR/probe") > "$OUTDIR/probe-run.log" 2>&1
+  adb exec-out screencap -p > "$OUTDIR/probe-screen.png" 2>/dev/null || rm -f "$OUTDIR/probe-screen.png"
+  # The texts on the screen (text and content-desc of every element).
+  if adb shell uiautomator dump /sdcard/probe-ui.xml >/dev/null 2>&1 && adb pull /sdcard/probe-ui.xml "$WORK/probe-ui.xml" >/dev/null 2>&1; then
+    python3 - "$WORK/probe-ui.xml" > "$OUTDIR/probe-ui.txt" <<'PY'
+import re, sys, html
+xml = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+seen = []
+for attr in re.findall(r'(?:text|content-desc)="([^"]*)"', xml):
+    value = html.unescape(attr).strip()
+    if value and value not in seen:
+        seen.append(value)
+print('Texts on the screen after the sign-in attempt:')
+for value in seen:
+    print('  ' + value[:200])
+PY
+  else
+    echo "The screen's texts could not be read (uiautomator dump failed)." > "$OUTDIR/probe-ui.txt"
+  fi
+  # The app's own log lines: JavaScript (ReactNativeJS), crashes, network errors; lines that could
+  # carry a token or the password are left out.
+  adb logcat -d -v time 2>/dev/null | grep -E 'ReactNativeJS|ReactNative|AndroidRuntime|FATAL|com\.classroom|okhttp|SSL|Network|Unable to resolve' | grep -viE 'bearer |authorization|refresh_?token|access_?token|cookie|password' | tail -n 300 > "$OUTDIR/probe-logcat.txt"
+  # The app as it was: the cells after this start from the same installation.
+  adb shell am force-stop com.classroom.app.dev >/dev/null 2>&1
+}
 
 flows() {
   local name="$1" e2e="$2"; shift 2
@@ -615,8 +683,125 @@ jobs:
           path: device-tests-out/
           retention-days: 7
           if-no-files-found: warn
+          # Maestro keeps its screenshots in a hidden .maestro folder.
+          include-hidden-files: true
 BINST_EOF_2
   chmod 644 '.github/workflows/device-tests.yml.new'
+}
+
+write_3() {
+  mkdir -p "$(dirname 'device-tests-diagnose.sh')"
+  cat > 'device-tests-diagnose.sh.new' <<'BINST_EOF_3'
+#!/usr/bin/env bash
+# =============================================================================
+# device-tests-diagnose.sh — why the Maestro flows of the last device-tests run failed
+# (Classroom Platform v12.1 · V12-22). Run in the builder Codespace after device-tests.sh.
+#
+# Reads the report the runner sent back (/workspaces/device-tests-logs/<time>/result/) and writes
+# device-tests-diagnose.txt next to this script: per failed flow the step Maestro stopped at and
+# its message, the end of Maestro's output, the screenshots taken, and the end of the install and
+# emulator logs. The runner already removed the test password and email from these logs; lines that
+# look like keys or tokens are left out here as well.
+#
+# Usage:  bash device-tests-diagnose.sh            the last run
+#         bash device-tests-diagnose.sh <time>     a particular one (a folder name in device-tests-logs)
+# =============================================================================
+set -uo pipefail
+export LC_ALL=C
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUTFILE="$HERE/device-tests-diagnose.txt"
+BASE=/workspaces/device-tests-logs
+RUN="${1:-$(ls -1 "$BASE" 2>/dev/null | sort | tail -n 1)}"
+RESULT="$BASE/$RUN/result"
+[ -n "$RUN" ] && [ -d "$RESULT" ] || { echo "No result of a device-tests run found in $BASE." >&2; exit 1; }
+SECRETS='AKIA[0-9A-Z]{16}|sk_(live|test)_[0-9A-Za-z]+|PRIVATE KEY|xox[abprs]-[0-9A-Za-z-]+|ghp_[0-9A-Za-z]{20,}|github_pat_|gho_[0-9A-Za-z]{20,}|E2E_PASSWORD=|DEVICE_TESTS_KEY|VITE_KT_'
+clean() { grep -Ev "$SECRETS" | cut -c1-300; }
+
+{
+  echo "device-tests diagnosis — run $RUN"
+  echo
+  echo "== Report"
+  clean < "$RESULT/report.txt"
+  for log in "$RESULT"/flows-*.log; do
+    [ -f "$log" ] || continue
+    cell="$(basename "$log" .log)"; cell="${cell#flows-}"
+    echo
+    echo "================================================================"
+    echo "== Cell $cell: run.sh output (first 40 and last 60 lines)"
+    head -n 40 "$log" | clean
+    echo "  ..."
+    tail -n 60 "$log" | clean
+    # Per flow: the failed step from Maestro's command record, and the end of its log.
+    for dir in "$RESULT/$cell"/*/; do
+      [ -d "$dir" ] || continue
+      flow="$(basename "$dir")"
+      echo
+      echo "-- $cell / $flow"
+      node - "$dir" <<'JS' | clean
+const fs = require('fs');
+const path = require('path');
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+  e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+const files = walk(process.argv[2]).filter((f) => /^commands.*\.json$/.test(path.basename(f))).sort();
+let found = false;
+for (const file of files) {
+  let data;
+  try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { console.log(`  ${path.basename(file)}: unreadable (${e.message})`); continue; }
+  const items = Array.isArray(data) ? data : (data && data.commands) || [];
+  let done = 0;
+  for (const item of items) {
+    const meta = (item && item.metadata) || {};
+    if (meta.status === 'COMPLETED') done += 1;
+    if (meta.status === 'FAILED' || meta.status === 'WARNED') {
+      found = true;
+      const cmd = (item && item.command) || {};
+      const key = Object.keys(cmd)[0] || '?';
+      console.log(`  ${meta.status} at step ${done + 1}: ${key} ${JSON.stringify(cmd[key] || {}).slice(0, 240)}`);
+      const msg = meta.error && (meta.error.message || meta.error);
+      if (msg) console.log(`  message: ${String(msg).slice(0, 400)}`);
+    }
+  }
+  console.log(`  (${path.basename(file)}: ${done} steps completed)`);
+}
+if (!found) console.log('  no failed step recorded in the command files');
+JS
+      f="$(find "$dir" -type f -name 'maestro.log' 2>/dev/null | head -n 1)"
+      if [ -n "$f" ]; then
+        echo "  end of maestro.log (errors and warnings):"
+        grep -E 'ERROR|WARN|Exception|failed|Failed' "$f" | tail -n 20 | clean | sed 's/^/    /'
+      fi
+      shots="$(find "$dir" -type f -name '*.png' 2>/dev/null)"
+      echo "  screenshots: $(printf '%s' "$shots" | grep -c . ) $(printf '%s\n' "$shots" | sed "s#^$RESULT/##" | head -n 2 | tr '\n' ' ')"
+    done
+  done
+  if [ -f "$RESULT/probe-ui.txt" ]; then
+    echo
+    echo "================================================================"
+    echo "== Sign-in probe: what the screen shows 45 seconds after Enter"
+    clean < "$RESULT/probe-ui.txt"
+    [ -f "$RESULT/probe-screen.png" ] && echo "  (screenshot: probe-screen.png — in the main Codespace's android-apk/device-tests-$RUN/)"
+    echo
+    echo "== Sign-in probe: the app's log lines (last 80)"
+    tail -n 80 "$RESULT/probe-logcat.txt" 2>/dev/null | clean
+    echo
+    echo "== Sign-in probe: Maestro's output"
+    tail -n 30 "$RESULT/probe-run.log" 2>/dev/null | clean
+  fi
+  for f in install.log instrumented.log emulator.log avd.log sdkmanager.log; do
+    [ -f "$RESULT/$f" ] || continue
+    echo
+    echo "== $f (last 15 lines)"
+    tail -n 15 "$RESULT/$f" | clean
+  done
+  echo
+  echo "== Files that came back"
+  (cd "$RESULT" && find . -type f | sort | head -n 80)
+} > "$OUTFILE" 2>&1
+
+echo "Written: $OUTFILE ($(wc -l < "$OUTFILE") lines)."
+echo "Show it with:  cat device-tests-diagnose.txt"
+BINST_EOF_3
+  chmod 755 'device-tests-diagnose.sh.new'
 }
 
 echo "Writing the files ..."
@@ -624,15 +809,17 @@ if [ -f device-tests.sh ] && [ "$(sha device-tests.sh)" != "$PREV_DEVICE_TESTS" 
   cp device-tests.sh "device-tests.sh.before-$STAMP"
   echo "  your device-tests.sh differed from the delivered one: kept as device-tests.sh.before-$STAMP"
 fi
-write_0; [ "$(sha 'device-tests.sh.new')" = "b4062ec0fb86150d809a703222dd8e15a006e1a8b584fdc8b85c83abe830d79b" ] || { rm -f 'device-tests.sh.new'; echo "STOPPED: device-tests.sh came out damaged (checksum)."; exit 1; }
+write_0; [ "$(sha 'device-tests.sh.new')" = "1547e10bb70383467f0297837603110e918949c96668a08ad076cde212f01696" ] || { rm -f 'device-tests.sh.new'; echo "STOPPED: device-tests.sh came out damaged (checksum)."; exit 1; }
 mv -f 'device-tests.sh.new' 'device-tests.sh'; echo "  device-tests.sh"
-write_1; [ "$(sha 'ci/device-tests-run.sh.new')" = "1eebcca41964f96aba1fb3c91ee7c8b18ea9ab312c2106cb6959b68e95cd005c" ] || { rm -f 'ci/device-tests-run.sh.new'; echo "STOPPED: ci/device-tests-run.sh came out damaged (checksum)."; exit 1; }
+write_1; [ "$(sha 'ci/device-tests-run.sh.new')" = "cd9feb8d68db05593c4fceed398dfddec14a6c401d397275ee78c38e006ee3bd" ] || { rm -f 'ci/device-tests-run.sh.new'; echo "STOPPED: ci/device-tests-run.sh came out damaged (checksum)."; exit 1; }
 mv -f 'ci/device-tests-run.sh.new' 'ci/device-tests-run.sh'; echo "  ci/device-tests-run.sh"
-write_2; [ "$(sha '.github/workflows/device-tests.yml.new')" = "3dd9da3e5f3a2f5270daa7a02ad99eef3b81ff7a9b291c1e20e365b67ddbdc7b" ] || { rm -f '.github/workflows/device-tests.yml.new'; echo "STOPPED: .github/workflows/device-tests.yml came out damaged (checksum)."; exit 1; }
+write_2; [ "$(sha '.github/workflows/device-tests.yml.new')" = "aeba890d7bc769e51742effeb1505a209963ec7c92c8eb195e31f2e8d970f544" ] || { rm -f '.github/workflows/device-tests.yml.new'; echo "STOPPED: .github/workflows/device-tests.yml came out damaged (checksum)."; exit 1; }
 mv -f '.github/workflows/device-tests.yml.new' '.github/workflows/device-tests.yml'; echo "  .github/workflows/device-tests.yml"
-bash -n device-tests.sh && bash -n ci/device-tests-run.sh
+write_3; [ "$(sha 'device-tests-diagnose.sh.new')" = "02a4dec0d9d0e91c53a7e9acb6c1616733075b73c3b7516309bf8d053ace09ca" ] || { rm -f 'device-tests-diagnose.sh.new'; echo "STOPPED: device-tests-diagnose.sh came out damaged (checksum)."; exit 1; }
+mv -f 'device-tests-diagnose.sh.new' 'device-tests-diagnose.sh'; echo "  device-tests-diagnose.sh"
+bash -n device-tests.sh && bash -n ci/device-tests-run.sh && bash -n device-tests-diagnose.sh
 
-git add device-tests.sh ci/device-tests-run.sh .github/workflows/device-tests.yml
+git add device-tests.sh device-tests-diagnose.sh ci/device-tests-run.sh .github/workflows/device-tests.yml
 if git diff --cached --quiet; then
   echo "Nothing new to commit."
 else
