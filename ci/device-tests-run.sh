@@ -48,7 +48,7 @@ run() {
   note "Classroom device tests (V12-22) — bundle $BUNDLE_STAMP, Android API $api, GitHub runner"
 
   local missing=() name
-  for name in E2E_EMAIL E2E_PASSWORD E2E_PEER E2E_SPACE E2E_SPACE_ID E2E_ZONE_CODE E2E_PERSONA E2E_PERSONA_DEFAULT; do
+  for name in E2E_EMAIL E2E_PASSWORD; do
     [ -n "${!name:-}" ] || missing+=("$name")
   done
   [ "${#missing[@]}" -eq 0 ] || fail "test data secrets missing: ${missing[*]} (device-tests.sh sets them)."
@@ -165,12 +165,14 @@ flows() {
   if [ -z "$line" ]; then cell "$name" "did not run (see flows-$name.log)"; return; fi
   passed="$(sed -n 's/.* passed=\([^ ]*\) failed=.*/\1/p' <<< "$line")"
   failed="$(sed -n 's/.* failed=\([^ ]*\) skipped=.*/\1/p' <<< "$line")"
-  skipped="$(sed -n 's/.* skipped=\(.*\)$/\1/p' <<< "$line")"
+  # The skipped flows with their reasons ("join-room (needs E2E_ZONE_CODE in e2e/.env)").
+  # expired-session runs as its own step (with the second installation), so it is not listed here.
+  skipped="$(sed -n 's/^Skipped: //p' "$log" | grep -v '^expired-session (APP_ID_SECOND' | paste -sd ';' - | sed 's/;/; /g')"
   shown="${passed:-none}"
   if [ "$rc" = 0 ] && [ -z "$failed" ]; then
-    cell "$name" "passed: ${shown//,/, }${skipped:+ · skipped: ${skipped//,/, }}"
+    cell "$name" "passed: ${shown//,/, }${skipped:+ · skipped: $skipped}"
   else
-    cell "$name" "FAILED: ${failed//,/, } · passed: ${shown//,/, }${skipped:+ · skipped: ${skipped//,/, }}"
+    cell "$name" "FAILED: ${failed//,/, } · passed: ${shown//,/, }${skipped:+ · skipped: $skipped}"
   fi
 }
 

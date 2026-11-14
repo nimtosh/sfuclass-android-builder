@@ -177,24 +177,30 @@ value_of() {
   printf '%s' "$value"
 }
 missing=()
-for name in E2E_EMAIL E2E_PASSWORD E2E_PEER E2E_SPACE E2E_SPACE_ID E2E_ZONE_CODE E2E_PERSONA E2E_PERSONA_DEFAULT; do
+for name in E2E_EMAIL E2E_PASSWORD; do
   value_of "$name" >/dev/null || missing+=("$name")
 done
 if [ "${#missing[@]}" -gt 0 ]; then
   note ""
-  note "The main Codespace's apps/mobile/e2e/.env lacks: ${missing[*]}"
-  note "Create or complete it there (one NAME=value per line; git ignores it); the top of"
-  note "apps/mobile/e2e/run.sh says what each one is. Use test accounts."
+  note "The main Codespace's apps/mobile/e2e/.env lacks ${missing[*]} (the test account every flow signs in with)."
+  note "There, once:  bash apps/mobile/e2e/setup-test-data.sh"
+  note "It asks for each value and says what it is for; only the account is required, flows whose"
+  note "other data is missing are skipped. Use test accounts."
   stop "test data incomplete."
 fi
 echo "Setting the test data as Actions secrets of $REPO ..."
+set_names=()
 for name in E2E_EMAIL E2E_PASSWORD E2E_PEER E2E_SPACE E2E_SPACE_ID E2E_ZONE_CODE E2E_PERSONA E2E_PERSONA_DEFAULT E2E_LINK_ORIGIN; do
   if value_of "$name" > "$TMP/value" 2>/dev/null; then
     "${GH[@]}" secret set "$name" -R "$REPO" < "$TMP/value" >/dev/null 2>>"$LOGDIR/secrets.log" || stop "the secret $name could not be set (see $LOGDIR/secrets.log)."
+    set_names+=("$name")
+  else
+    # Not in e2e/.env any more: an older value must not stay behind.
+    "${GH[@]}" secret delete "$name" -R "$REPO" >/dev/null 2>&1 || true
   fi
 done
 rm -f "$TMP/value" "$TMP/e2e.env"
-note "Test data: set as Actions secrets of $REPO (values not shown)."
+note "Test data: ${set_names[*]} set as Actions secrets of $REPO (values not shown); flows needing the others are skipped."
 
 # -----------------------------------------------------------------------------
 # 3. The encrypted bundle
