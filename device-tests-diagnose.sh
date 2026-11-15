@@ -71,6 +71,8 @@ for (const file of files) {
 }
 if (!found) console.log('  no failed step recorded in the command files');
 JS
+      # What the screen showed when the flow failed (e2e/run.sh saves it on Android).
+      [ -f "$dir/after-failure.txt" ] && clean < "$dir/after-failure.txt" | sed 's/^/  /'
       f="$(find "$dir" -type f -name 'maestro.log' 2>/dev/null | head -n 1)"
       if [ -n "$f" ]; then
         echo "  end of maestro.log (errors and warnings):"
