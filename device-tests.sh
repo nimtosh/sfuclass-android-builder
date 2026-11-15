@@ -205,7 +205,7 @@ if [ "${#missing[@]}" -gt 0 ]; then
 fi
 echo "Setting the test data as Actions secrets of $REPO ..."
 set_names=()
-for name in E2E_EMAIL E2E_PASSWORD E2E_PEER E2E_PEER_EMAIL E2E_SPACE E2E_SPACE_ID E2E_ZONE_CODE E2E_PERSONA E2E_PERSONA_DEFAULT E2E_LINK_ORIGIN; do
+for name in E2E_EMAIL E2E_PASSWORD E2E_PEER E2E_SPACE E2E_SPACE_ID E2E_ZONE_CODE E2E_PERSONA E2E_PERSONA_DEFAULT E2E_LINK_ORIGIN; do
   if value_of "$name" > "$TMP/value" 2>/dev/null; then
     "${GH[@]}" secret set "$name" -R "$REPO" < "$TMP/value" >/dev/null 2>>"$LOGDIR/secrets.log" || stop "the secret $name could not be set (see $LOGDIR/secrets.log)."
     set_names+=("$name")

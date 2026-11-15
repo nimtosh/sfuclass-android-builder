@@ -8,9 +8,7 @@
 #           server address
 #   run     starts an Android emulator and runs the cells:
 #             0. a sign-in probe: the sign-in flow once, then what the screen shows (a
-#                screenshot and its texts) and the app's log lines (probe-*.txt, probe-screen.png);
-#                and the chat partner (E2E_PEER_EMAIL) signs in once in the preview build, so it has
-#                its keys for encrypted chats; that app is removed again afterwards
+#                screenshot and its texts) and the app's log lines (probe-*.txt, probe-screen.png)
 #             1. the debug build's instrumented tests (am instrument)
 #             2. the release build: every Maestro flow
 #             3. expired-session, with the preview build as a second installation
@@ -120,7 +118,6 @@ run() {
   # 2. The release build, every flow (or the one asked for).
   adb install -r "$apks/development-release.apk" >> "$OUTDIR/install.log" 2>&1 || fail "the release APK could not be installed."
   probe "$e2e"
-  peer_setup "$e2e" "$apks"
   if [ -n "${ONLY:-}" ]; then
     flows release "$e2e" --only "$ONLY"
   else
@@ -161,26 +158,6 @@ run() {
 }
 
 cell() { RESULTS+=("$1|$2"); case "$2" in passed*) ;; *) FAILED_ANY=1 ;; esac; }
-
-# The chat partner signs in once in an app (the preview build, a second installation), which
-# creates and publishes its keys for encrypted chats; the encrypted-chat flows need them. The app
-# is removed again: expired-session installs it fresh later.
-peer_setup() {
-  local e2e="$1" apks="$2" app=com.classroom.app.preview
-  [ -n "${E2E_PEER_EMAIL:-}" ] && [ -f "$apks/preview-release.apk" ] || return 0
-  echo "Chat partner: one sign-in in the app ..."
-  adb install -r "$apks/preview-release.apk" >> "$OUTDIR/install.log" 2>&1 || { cell "chat partner setup" "did not run: the preview APK could not be installed"; return; }
-  if (cd "$e2e/.." && maestro --device emulator-5554 test -e APP_ID="$app" -e E2E_EMAIL="$E2E_PEER_EMAIL" \
-        -e E2E_PASSWORD="$E2E_PASSWORD" -e E2E_FRESH=0 --debug-output "$OUTDIR/peer-setup" e2e/subflows/ensure-signed-in.yaml) > "$OUTDIR/peer-setup.log" 2>&1; then
-    # Signed in: a moment in front for the keys to be published.
-    sleep 20
-    cell "chat partner setup" "passed: signed in once, keys published"
-  else
-    cell "chat partner setup" "FAILED: the chat partner could not sign in (see peer-setup.log)"
-  fi
-  adb shell pm clear "$app" >/dev/null 2>&1
-  adb uninstall "$app" >/dev/null 2>&1
-}
 
 # The sign-in flow once on a fresh installation, then what is on the screen 45 seconds after
 # "Enter" (the flow's wait): a screenshot, the texts the screen shows and the app's log lines.
@@ -240,7 +217,7 @@ flows() {
 redact() {
   local file
   while IFS= read -r -d '' file; do
-    perl -i -pe 'BEGIN { @s = grep { length } map { quotemeta } @ENV{qw(E2E_PASSWORD E2E_EMAIL E2E_PEER_EMAIL)} } for my $s (@s) { s/$s/[redacted]/g }' "$file" 2>/dev/null || true
+    perl -i -pe 'BEGIN { @s = grep { length } map { quotemeta } @ENV{qw(E2E_PASSWORD E2E_EMAIL)} } for my $s (@s) { s/$s/[redacted]/g }' "$file" 2>/dev/null || true
   done < <(find "$1" -type f \( -name '*.log' -o -name '*.txt' -o -name '*.json' -o -name '*.yaml' \) -print0)
 }
 

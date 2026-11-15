@@ -60,7 +60,6 @@ jobs:
           E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
           E2E_PEER: ${{ secrets.E2E_PEER }}
-          E2E_PEER_EMAIL: ${{ secrets.E2E_PEER_EMAIL }}
           E2E_SPACE: ${{ secrets.E2E_SPACE }}
           E2E_SPACE_ID: ${{ secrets.E2E_SPACE_ID }}
           E2E_ZONE_CODE: ${{ secrets.E2E_ZONE_CODE }}
