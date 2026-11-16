@@ -286,6 +286,34 @@ note "Server: $API_URL answers /healthz."
 ( while true; do "${GH[@]}" codespace ssh -c "$MAIN" -- true >/dev/null 2>&1; sleep 240; done ) &
 KEEPALIVE_PID=$!
 
+# A clean start for the chat flows: every run signs the test accounts in on a fresh emulator, whose
+# end-to-end device is never signed out, and their chat stays encrypted for devices that no longer
+# exist. apps/mobile/e2e/test-devices.sh --reset (main Codespace) signs out those app devices
+# (browser devices stay) and turns the test accounts' chat back into a plain one, before and after
+# every run.
+sign_out_test_devices() {
+  local when="$1" out
+  out="$("${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" 2>>"$LOGDIR/remote.log" <<'REMOTE' || true
+set -uo pipefail
+cd "$1"
+if [ -f apps/mobile/e2e/test-devices.sh ]; then
+  bash apps/mobile/e2e/test-devices.sh --reset
+else
+  echo "apps/mobile/e2e/test-devices.sh is not in the main Codespace yet (mobile-e2ee-devices-fix.sh adds it)"
+fi
+REMOTE
+)"
+  out="$(printf '%s\n' "$out" | tr -d '\r' | sed -E 's/^(main test account|chat partner): active.*/\1:/' | grep -E '^(main test account|chat partner|their chat)|signed out|reset|not set|no such|not running|not in the main' || true)"
+  if [ -n "$out" ]; then
+    note "Test accounts' devices and chat ($when):"
+    printf '%s\n' "$out" | sed 's/^/  /' | tee -a "$REPORT"
+  else
+    note "Test accounts' devices and chat ($when): the main Codespace did not answer (see $LOGDIR/remote.log)."
+  fi
+}
+
+sign_out_test_devices "before the run"
+
 echo "Starting the workflow ..."
 started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 "${GH[@]}" workflow run device-tests.yml -R "$REPO" -f tag="$TAG" -f api="$API" -f only="$ONLY" >>"$LOGDIR/workflow.log" 2>&1 || stop "the workflow could not be started (see $LOGDIR/workflow.log)."
@@ -314,6 +342,8 @@ else
 fi
 note ""
 note "Workflow: $conclusion — https://github.com/$REPO/actions/runs/$RUN_ID"
+
+sign_out_test_devices "after the run"
 
 mkdir -p "$TMP/pack"
 cp "$REPORT" "$TMP/pack/"
