@@ -142,6 +142,7 @@ run() {
   fi
 
   # --- report ------------------------------------------------------------------------------
+  adb logcat -d -b crash -v time > "$OUTDIR/crash.txt" 2>/dev/null
   # Maestro's screenshots of steps that passed are not needed; the probe's screen stays.
   find "$OUTDIR" -path '*/.maestro/*' -type f -name '*.png' ! -name '*❌*' -delete 2>/dev/null
   redact "$OUTDIR"
@@ -210,7 +211,9 @@ PY
   fi
   # The app's own log lines: JavaScript (ReactNativeJS), crashes, network errors; lines that could
   # carry a token or the password are left out.
-  adb logcat -d -v time 2>/dev/null | grep -E 'ReactNativeJS|ReactNative|AndroidRuntime|FATAL|com\.classroom|okhttp|SSL|Network|Unable to resolve' | grep -viE 'bearer |authorization|refresh_?token|access_?token|cookie|password' | tail -n 300 > "$OUTDIR/probe-logcat.txt"
+  adb logcat -d -v time 2>/dev/null | grep -E 'ReactNativeJS|ReactNative|AndroidRuntime|FATAL|Fatal signal|SIG(SEGV|ABRT|BUS|ILL)|libc|DEBUG|tombstone|crash_dump|UnsatisfiedLink|dlopen|classroom|mls|okhttp|SSL|Unable to resolve' | grep -viE 'bearer |authorization|refresh_?token|access_?token|cookie|password' | tail -n 300 > "$OUTDIR/probe-logcat.txt"
+  # Android's crash buffer: every crash of the app, Java or native, with its cause and stack.
+  adb logcat -d -b crash -v time > "$OUTDIR/probe-crash.txt" 2>/dev/null
   # The app as it was: the cells after this start from the same installation.
   adb shell am force-stop com.classroom.app.dev >/dev/null 2>&1
 }

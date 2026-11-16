@@ -89,6 +89,12 @@ JS
     clean < "$RESULT/probe-ui.txt"
     [ -f "$RESULT/probe-screen.png" ] && echo "  (screenshot: probe-screen.png — in the main Codespace's android-apk/device-tests-$RUN/)"
     echo
+    echo "== App crashes (Android's crash buffer; the probe, then the whole run)"
+    for f in probe-crash.txt crash.txt; do
+      if [ -s "$RESULT/$f" ]; then echo "-- $f"; grep -vE '^-+ beginning of' "$RESULT/$f" | head -n 60 | clean; fi
+    done
+    [ -s "$RESULT/probe-crash.txt" ] || [ -s "$RESULT/crash.txt" ] || echo "  none recorded"
+    echo
     echo "== Sign-in probe: the app's log lines (last 80)"
     tail -n 80 "$RESULT/probe-logcat.txt" 2>/dev/null | clean
     echo
