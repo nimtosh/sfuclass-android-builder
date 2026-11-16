@@ -240,7 +240,7 @@ if [ "${#missing[@]}" -gt 0 ]; then
 fi
 echo "Setting the test data as Actions secrets of $REPO ..."
 set_names=()
-for name in E2E_EMAIL E2E_PASSWORD E2E_PEER E2E_SPACE E2E_SPACE_ID E2E_ZONE_CODE E2E_PERSONA E2E_PERSONA_DEFAULT E2E_LINK_ORIGIN; do
+for name in E2E_EMAIL E2E_PASSWORD E2E_PEER E2E_PEER_EMAIL E2E_SPACE E2E_SPACE_ID E2E_ZONE_CODE E2E_PERSONA E2E_PERSONA_DEFAULT E2E_LINK_ORIGIN; do
   if value_of "$name" > "$TMP/value" 2>/dev/null; then
     "${GH[@]}" secret set "$name" -R "$REPO" < "$TMP/value" >/dev/null 2>>"$LOGDIR/secrets.log" || stop "the secret $name could not be set (see $LOGDIR/secrets.log)."
     set_names+=("$name")
@@ -380,7 +380,9 @@ write_1() {
 #           server address
 #   run     starts an Android emulator and runs the cells:
 #             0. a sign-in probe: the sign-in flow once, then what the screen shows (a
-#                screenshot and its texts) and the app's log lines (probe-*.txt, probe-screen.png)
+#                screenshot and its texts) and the app's log lines (probe-*.txt, probe-screen.png);
+#                and the chat partner (E2E_PEER_EMAIL) signs in once in the preview build, so it has
+#                its keys for encrypted chats; that app is removed again afterwards
 #             1. the debug build's instrumented tests (am instrument)
 #             2. the release build: every Maestro flow
 #             3. expired-session, with the preview build as a second installation
@@ -490,6 +492,7 @@ run() {
   # 2. The release build, every flow (or the one asked for).
   adb install -r "$apks/development-release.apk" >> "$OUTDIR/install.log" 2>&1 || fail "the release APK could not be installed."
   probe "$e2e"
+  peer_setup "$e2e" "$apks"
   if [ -n "${ONLY:-}" ]; then
     flows release "$e2e" --only "$ONLY"
   else
@@ -530,6 +533,26 @@ run() {
 }
 
 cell() { RESULTS+=("$1|$2"); case "$2" in passed*) ;; *) FAILED_ANY=1 ;; esac; }
+
+# The chat partner signs in once in an app (the preview build, a second installation), which
+# creates and publishes its keys for encrypted chats; the encrypted-chat flows need them. The app
+# is removed again: expired-session installs it fresh later.
+peer_setup() {
+  local e2e="$1" apks="$2" app=com.classroom.app.preview
+  [ -n "${E2E_PEER_EMAIL:-}" ] && [ -f "$apks/preview-release.apk" ] || return 0
+  echo "Chat partner: one sign-in in the app ..."
+  adb install -r "$apks/preview-release.apk" >> "$OUTDIR/install.log" 2>&1 || { cell "chat partner setup" "did not run: the preview APK could not be installed"; return; }
+  if (cd "$e2e/.." && maestro --device emulator-5554 test -e APP_ID="$app" -e E2E_EMAIL="$E2E_PEER_EMAIL" \
+        -e E2E_PASSWORD="$E2E_PASSWORD" -e E2E_FRESH=0 --debug-output "$OUTDIR/peer-setup" e2e/subflows/ensure-signed-in.yaml) > "$OUTDIR/peer-setup.log" 2>&1; then
+    # Signed in: a moment in front for the keys to be published.
+    sleep 20
+    cell "chat partner setup" "passed: signed in once, keys published"
+  else
+    cell "chat partner setup" "FAILED: the chat partner could not sign in (see peer-setup.log)"
+  fi
+  adb shell pm clear "$app" >/dev/null 2>&1
+  adb uninstall "$app" >/dev/null 2>&1
+}
 
 # The sign-in flow once on a fresh installation, then what is on the screen 45 seconds after
 # "Enter" (the flow's wait): a screenshot, the texts the screen shows and the app's log lines.
@@ -589,7 +612,7 @@ flows() {
 redact() {
   local file
   while IFS= read -r -d '' file; do
-    perl -i -pe 'BEGIN { @s = grep { length } map { quotemeta } @ENV{qw(E2E_PASSWORD E2E_EMAIL)} } for my $s (@s) { s/$s/[redacted]/g }' "$file" 2>/dev/null || true
+    perl -i -pe 'BEGIN { @s = grep { length } map { quotemeta } @ENV{qw(E2E_PASSWORD E2E_EMAIL E2E_PEER_EMAIL)} } for my $s (@s) { s/$s/[redacted]/g }' "$file" 2>/dev/null || true
   done < <(find "$1" -type f \( -name '*.log' -o -name '*.txt' -o -name '*.json' -o -name '*.yaml' \) -print0)
 }
 
@@ -667,6 +690,7 @@ jobs:
           E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
           E2E_PEER: ${{ secrets.E2E_PEER }}
+          E2E_PEER_EMAIL: ${{ secrets.E2E_PEER_EMAIL }}
           E2E_SPACE: ${{ secrets.E2E_SPACE }}
           E2E_SPACE_ID: ${{ secrets.E2E_SPACE_ID }}
           E2E_ZONE_CODE: ${{ secrets.E2E_ZONE_CODE }}
@@ -765,6 +789,8 @@ for (const file of files) {
 }
 if (!found) console.log('  no failed step recorded in the command files');
 JS
+      # What the screen showed when the flow failed (e2e/run.sh saves it on Android).
+      [ -f "$dir/after-failure.txt" ] && clean < "$dir/after-failure.txt" | sed 's/^/  /'
       f="$(find "$dir" -type f -name 'maestro.log' 2>/dev/null | head -n 1)"
       if [ -n "$f" ]; then
         echo "  end of maestro.log (errors and warnings):"
@@ -809,13 +835,13 @@ if [ -f device-tests.sh ] && [ "$(sha device-tests.sh)" != "$PREV_DEVICE_TESTS" 
   cp device-tests.sh "device-tests.sh.before-$STAMP"
   echo "  your device-tests.sh differed from the delivered one: kept as device-tests.sh.before-$STAMP"
 fi
-write_0; [ "$(sha 'device-tests.sh.new')" = "1547e10bb70383467f0297837603110e918949c96668a08ad076cde212f01696" ] || { rm -f 'device-tests.sh.new'; echo "STOPPED: device-tests.sh came out damaged (checksum)."; exit 1; }
+write_0; [ "$(sha 'device-tests.sh.new')" = "118d64e37d873be645f1730ab1645eca94d5a1aac3553872cbca3a19cd3f960f" ] || { rm -f 'device-tests.sh.new'; echo "STOPPED: device-tests.sh came out damaged (checksum)."; exit 1; }
 mv -f 'device-tests.sh.new' 'device-tests.sh'; echo "  device-tests.sh"
-write_1; [ "$(sha 'ci/device-tests-run.sh.new')" = "cd9feb8d68db05593c4fceed398dfddec14a6c401d397275ee78c38e006ee3bd" ] || { rm -f 'ci/device-tests-run.sh.new'; echo "STOPPED: ci/device-tests-run.sh came out damaged (checksum)."; exit 1; }
+write_1; [ "$(sha 'ci/device-tests-run.sh.new')" = "676ec320f17857707c0ae428a9a86739883fc6a4c7dc60101062490ef85ebf71" ] || { rm -f 'ci/device-tests-run.sh.new'; echo "STOPPED: ci/device-tests-run.sh came out damaged (checksum)."; exit 1; }
 mv -f 'ci/device-tests-run.sh.new' 'ci/device-tests-run.sh'; echo "  ci/device-tests-run.sh"
-write_2; [ "$(sha '.github/workflows/device-tests.yml.new')" = "aeba890d7bc769e51742effeb1505a209963ec7c92c8eb195e31f2e8d970f544" ] || { rm -f '.github/workflows/device-tests.yml.new'; echo "STOPPED: .github/workflows/device-tests.yml came out damaged (checksum)."; exit 1; }
+write_2; [ "$(sha '.github/workflows/device-tests.yml.new')" = "07c355fe98610e96ec2bfdb42aec23a6e0d99c87bc37f771936fb82cd6dfd5b0" ] || { rm -f '.github/workflows/device-tests.yml.new'; echo "STOPPED: .github/workflows/device-tests.yml came out damaged (checksum)."; exit 1; }
 mv -f '.github/workflows/device-tests.yml.new' '.github/workflows/device-tests.yml'; echo "  .github/workflows/device-tests.yml"
-write_3; [ "$(sha 'device-tests-diagnose.sh.new')" = "02a4dec0d9d0e91c53a7e9acb6c1616733075b73c3b7516309bf8d053ace09ca" ] || { rm -f 'device-tests-diagnose.sh.new'; echo "STOPPED: device-tests-diagnose.sh came out damaged (checksum)."; exit 1; }
+write_3; [ "$(sha 'device-tests-diagnose.sh.new')" = "246fa449b2564f49a432bf5487ba833b1a6ff1ba7cb68278c62fdf184a704532" ] || { rm -f 'device-tests-diagnose.sh.new'; echo "STOPPED: device-tests-diagnose.sh came out damaged (checksum)."; exit 1; }
 mv -f 'device-tests-diagnose.sh.new' 'device-tests-diagnose.sh'; echo "  device-tests-diagnose.sh"
 bash -n device-tests.sh && bash -n ci/device-tests-run.sh && bash -n device-tests-diagnose.sh
 
