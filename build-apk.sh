@@ -10,10 +10,13 @@
 #      files, without what git ignores) through GitHub's Codespaces connection
 #      (one gh codespace ssh session; the data travels inside it, base64),
 #      plus only the two key-transparency public keys from apps/web/.env.local
-#   2. installs the dependencies, sets up the Android SDK (once) and builds
-#      with Gradle: the shared module's tests, the app's unit tests, the
-#      development debug APK and the development release APK for a phone
-#      (JavaScript inside, signed with this Codespace's debug key)
+#   2. installs the dependencies, sets up the Android SDK (once), compiles the
+#      end-to-end encryption library (packages/mls-core, Rust) for Android
+#      (the Rust toolchain is installed once; the result is kept and reused
+#      while mls-core does not change) and builds with Gradle: the shared
+#      module's tests, the app's unit tests, the development debug APK and the
+#      development release APK for a phone (JavaScript inside, signed with this
+#      Codespace's debug key); both APKs are checked to contain the library
 #   3. copies both APKs and the report back into the main Codespace:
 #      /workspaces/sfuclass_07/android-apk/ (ignored by git)
 #
@@ -159,6 +162,46 @@ set +u
 set -u
 note "Android SDK: $ANDROID_HOME — free now: $(free_gb) GB"
 
+# The end-to-end encryption library: packages/mls-core (Rust) built for Android by the mls-native
+# module's own script (uniffi-bindgen-react-native, cargo-ndk). Without it the app still builds, but
+# end-to-end encryption stays off ("not available … in this app build"), so it is required here.
+MLS_MODULE="apps/mobile/modules/mls-native"
+[ -d packages/mls-core ] || stop "packages/mls-core is missing in the main Codespace's tree: the encryption library cannot be built."
+TOOLS_DIR="${CLASSROOM_ANDROID_DIR:-/workspaces/.classroom-android}"
+export RUSTUP_HOME="$TOOLS_DIR/rustup" CARGO_HOME="$TOOLS_DIR/cargo"
+export CARGO_TARGET_DIR="$TOOLS_DIR/cargo-target"
+export PATH="$CARGO_HOME/bin:$PATH"
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "Rust toolchain (once, about 1–2 GB) ..."
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path >"$LOGDIR/rustup.log" 2>&1 \
+    || { tail -n 15 "$LOGDIR/rustup.log" | quote_log; stop "the Rust toolchain could not be installed (see $LOGDIR/rustup.log)."; }
+fi
+# The library is rebuilt only when mls-core or the module's build inputs change.
+MLS_KEY="$( { find packages/mls-core "$MLS_MODULE" -type f \
+    ! -path '*/target/*' ! -path '*/jniLibs/*' ! -path '*/node_modules/*' ! -path '*/android/build/*' ! -path '*/.cxx/*' -print0 \
+    | sort -z | xargs -0 sha256sum; rustc --version 2>/dev/null; } | sha256sum | cut -c1-16)"
+MLS_CACHE="$TOOLS_DIR/mls-native-cache/$MLS_KEY.tgz"
+if [ -f "$MLS_CACHE" ]; then
+  tar -xzf "$MLS_CACHE" -C "$MLS_MODULE"
+  note "Encryption library: reused (mls-core unchanged since the last build)."
+else
+  echo "Encryption library: building packages/mls-core for Android (the first time 15–30 minutes) ..."
+  NDK_DIR="$(ls -1d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -n 1)"
+  [ -n "$NDK_DIR" ] || stop "no Android NDK in $ANDROID_HOME/ndk (the SDK setup installs it)."
+  if ! (cd apps/mobile && ANDROID_NDK_HOME="$NDK_DIR" npm run build:native:android) >"$LOGDIR/mls-native.log" 2>&1; then
+    { grep -E '^error|error\[|error:|failed' "$LOGDIR/mls-native.log" | head -n 30; tail -n 15 "$LOGDIR/mls-native.log"; } | quote_log
+    stop "the encryption library could not be built (see $LOGDIR/mls-native.log)."
+  fi
+  mkdir -p "$(dirname "$MLS_CACHE")"
+  # Keep the built library and the bindings generated with it; old entries go.
+  find "$(dirname "$MLS_CACHE")" -name '*.tgz' -mtime +14 -delete 2>/dev/null || true
+  tar -czf "$MLS_CACHE" -C "$MLS_MODULE" android/src/main/jniLibs cpp src
+  note "Encryption library: built ($(du -sh "$MLS_MODULE/android/src/main/jniLibs" | cut -f1))."
+fi
+for abi in arm64-v8a x86_64; do
+  [ -f "$MLS_MODULE/android/src/main/jniLibs/$abi/libmls_core_native.a" ] || stop "the encryption library for $abi is missing after the build (see $LOGDIR/mls-native.log)."
+done
+
 # The APKs talk to the main Codespace's forwarded ports, not to this builder's.
 DOMAIN="${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 export API_URL="${API_URL:-https://${MAIN}-4000.${DOMAIN}}"
@@ -171,7 +214,8 @@ gradle() {
   if ! (cd apps/mobile/android && ./gradlew --no-daemon "$@") >"$log" 2>&1; then
     note ""
     note "FAILED: $name. What Gradle reported:"
-    { grep -E '^e: |^> |What went wrong|error:|FAILED' "$log" | head -n 40; } | quote_log
+    # The compiler's and the tools' errors (e: …, error: …), not the list of tasks.
+    { grep -E '^e: |error:|What went wrong|^> (A failure|Could not|Failed)|^\* What' "$log" | grep -v '^> Task ' | head -n 60; } | quote_log
     note "Last lines:"
     tail -n 15 "$log" | quote_log
     stop "the Android build failed (log: $log)."
@@ -191,6 +235,16 @@ note ""
 note "Gradle: passed"
 note "  shared Kotlin Multiplatform tests: $(count apps/mobile/shared/build/test-results/jvmTest)"
 note "  app unit tests: $(count apps/mobile/android/app/build/test-results/testDevelopmentDebugUnitTest)"
+# End-to-end encryption is in the app only if the module's native library is packed into the APK.
+apk_files() { if command -v unzip >/dev/null 2>&1; then unzip -Z1 "$1"; else "$JAVA_HOME/bin/jar" tf "$1"; fi; }
+for apk in apps/mobile/android/app/build/outputs/apk/development/*/*.apk; do
+  apk_files "$apk" > "$TMP/apk-files.txt" 2>/dev/null
+  for abi in arm64-v8a x86_64; do
+    grep -qx "lib/$abi/libclassroom-mls-native.so" "$TMP/apk-files.txt" \
+      || stop "$(basename "$apk") has no lib/$abi/libclassroom-mls-native.so: end-to-end encryption would be off in it."
+  done
+done
+note "  end-to-end encryption library: in both APKs (arm64-v8a, x86_64)"
 
 # -----------------------------------------------------------------------------
 # 3. Back into the main Codespace
