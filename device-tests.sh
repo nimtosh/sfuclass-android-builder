@@ -281,20 +281,38 @@ if [ "$code" != 200 ]; then
   stop "server not reachable."
 fi
 note "Server: $API_URL answers /healthz."
-# The app sends the bytes of files through the web dev server's /s3 proxy (the development storage
-# is not reachable from a phone). Without it every file goes "Not sent", and the offline flows,
-# which wait for the offline notice where that failure is shown, fail too.
-web_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$WEB_URL/" 2>/dev/null || true)"
-if [ "$web_code" = 200 ]; then
-  note "Web dev server: $WEB_URL answers (files go through its /s3 proxy)."
-else
+# The app has one address, the API's. In development the API's port also carries the local file
+# storage (/s3) and the realtime service's live connection (/socket.io): server/src/dev/phoneGateway.js
+# in the main repository. Checked here, so a run never starts against a server without them.
+gateway="$(curl -s --max-time 20 "$API_URL/__phone-gateway" 2>/dev/null || true)"
+case "$gateway" in
+  *'"gateway"'*) ;;
+  *)
+    note ""
+    note "The server at $API_URL has no development gateway for phones."
+    note "In the main Codespace: run phone-gateway-install.sh, then restart the server (Ctrl+C in its"
+    note "terminal, then start it again). Check there:  curl -s http://localhost:4000/__phone-gateway"
+    stop "the server lacks the gateway (/s3 and /socket.io on the API's port)."
+    ;;
+esac
+storage_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/s3/minio/health/live" 2>/dev/null || true)"
+if [ "$storage_code" != 200 ]; then
   note ""
-  note "The web dev server of the main Codespace does not answer at $WEB_URL (HTTP ${web_code:-none})."
-  note "The app sends files through it (/s3 → storage); without it the file and offline flows fail."
-  note "In the main Codespace: start the dev servers (npm run dev), check that port 5173 is in the"
-  note "Ports tab, then run this again with --open-ports (it makes 5173 public for the run too)."
-  [ -n "${ONLY:-}" ] || stop "the web dev server (port 5173) is not reachable."
+  note "The file storage does not answer through the server ($API_URL/s3, HTTP ${storage_code:-none})."
+  note "In the main Codespace: start the containers (npm run dev:infra) and check that S3_ENDPOINT is set."
+  stop "the file storage is not reachable; files would go \"Not sent\"."
 fi
+live="$(curl -s --max-time 20 "$API_URL/socket.io/?EIO=4&transport=polling" 2>/dev/null | head -c 12 || true)"
+case "$live" in
+  0\{*) note "Server: files (/s3) and the live connection (/socket.io) answer on the same address." ;;
+  *)
+    note ""
+    note "The live connection does not answer at $API_URL/socket.io (new messages and calls arrive through it)."
+    note "In the main Codespace: start the server with the realtime service (npm run dev -w @classroom/server"
+    note "starts both; its output shows \"realtime service listening\")."
+    stop "the live connection (/socket.io) is not reachable."
+    ;;
+esac
 
 # Keeps the main Codespace from stopping for inactivity while the runner uses its server.
 # Detached from the terminal (stdin from /dev/null), and it takes its sleep and ssh with it when it

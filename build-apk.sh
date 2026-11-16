@@ -202,6 +202,12 @@ for abi in arm64-v8a x86_64; do
   [ -f "$MLS_MODULE/android/src/main/jniLibs/$abi/libmls_core_native.a" ] || stop "the encryption library for $abi is missing after the build (see $LOGDIR/mls-native.log)."
 done
 
+# The app sends files to <API>/s3 and its live connection to <API>/socket.io, which the main
+# repository's server carries in development since phone-gateway-install.sh. An older tree would
+# build an app that needs the web dev server and a second port.
+grep -q 'apiOrigin' apps/mobile/src/config.ts 2>/dev/null \
+  || stop "the main Codespace's code is older than the one-address change: run phone-gateway-install.sh there, then this again."
+
 # The APKs talk to the main Codespace's forwarded ports, not to this builder's.
 DOMAIN="${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 export API_URL="${API_URL:-https://${MAIN}-4000.${DOMAIN}}"
@@ -254,12 +260,13 @@ for apk in "${apks[@]}"; do note "  $(basename "$apk")  $(du -h "$apk" | cut -f1
 note ""
 note "Free here now: $(free_gb) GB"
 note "Done. The APKs and this report are in the main Codespace: $MAIN_PATH/android-apk/"
-note "To try app-development-release.apk on an Android phone (Android 7 or newer):"
-note "  1. In the main Codespace, make ports 4000 and 5173 public while you test"
-note "     (Ports tab → right click → Port Visibility → Public), with the server running."
-note "  2. There, in the Explorer: android-apk → app-development-release.apk → right click → Download;"
-note "     copy it to the phone and open it (allow installing from this source once)."
-note "  3. Make the ports private again afterwards."
+note "To try app-development-release.apk on your own emulator or phone (Android 7 or newer):"
+note "  1. Here in the builder:  bash phone-test.sh"
+note "     It opens the main Codespace's server for the app, checks it, and closes it again when you"
+note "     press Enter."
+note "  2. In the main Codespace's Explorer: android-apk → app-development-release.apk → right click →"
+note "     Download. Emulator: drag the file onto its window. Phone: open the file (allow installing"
+note "     from this source once)."
 # One session again: the commands come first on its input, then the APKs and this report as a
 # base64 tar, which the main Codespace unpacks into android-apk/ and lists back.
 echo "Copying the APKs and the report into the main Codespace ..."
