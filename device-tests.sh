@@ -247,7 +247,7 @@ echo "Uploading the encrypted bundle ($(du -h "$TMP/bundle.tgz.enc" | cut -f1)) 
 # -----------------------------------------------------------------------------
 health() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/healthz" 2>/dev/null || true; }
 code="$(health)"
-if [ "$code" != 200 ] && [ "$OPEN_PORTS" = 1 ]; then
+if [ "$OPEN_PORTS" = 1 ]; then
   ports_of_main || true
   # 4000 (the API) always; 5173 (the web) only when it is forwarded — a port that is not there
   # makes GitHub refuse the whole change.
@@ -281,6 +281,20 @@ if [ "$code" != 200 ]; then
   stop "server not reachable."
 fi
 note "Server: $API_URL answers /healthz."
+# The app sends the bytes of files through the web dev server's /s3 proxy (the development storage
+# is not reachable from a phone). Without it every file goes "Not sent", and the offline flows,
+# which wait for the offline notice where that failure is shown, fail too.
+web_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$WEB_URL/" 2>/dev/null || true)"
+if [ "$web_code" = 200 ]; then
+  note "Web dev server: $WEB_URL answers (files go through its /s3 proxy)."
+else
+  note ""
+  note "The web dev server of the main Codespace does not answer at $WEB_URL (HTTP ${web_code:-none})."
+  note "The app sends files through it (/s3 → storage); without it the file and offline flows fail."
+  note "In the main Codespace: start the dev servers (npm run dev), check that port 5173 is in the"
+  note "Ports tab, then run this again with --open-ports (it makes 5173 public for the run too)."
+  [ -n "${ONLY:-}" ] || stop "the web dev server (port 5173) is not reachable."
+fi
 
 # Keeps the main Codespace from stopping for inactivity while the runner uses its server.
 ( while true; do "${GH[@]}" codespace ssh -c "$MAIN" -- true >/dev/null 2>&1; sleep 240; done ) &
