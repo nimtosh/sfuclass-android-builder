@@ -297,7 +297,14 @@ else
 fi
 
 # Keeps the main Codespace from stopping for inactivity while the runner uses its server.
-( while true; do "${GH[@]}" codespace ssh -c "$MAIN" -- true >/dev/null 2>&1; sleep 240; done ) &
+# Detached from the terminal (stdin from /dev/null), and it takes its sleep and ssh with it when it
+# is stopped, so nothing of it is left on the terminal after the run.
+( trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM
+  while true; do
+    "${GH[@]}" codespace ssh -c "$MAIN" -- true </dev/null >/dev/null 2>&1
+    sleep 240 &
+    wait $!
+  done ) </dev/null >/dev/null 2>&1 &
 KEEPALIVE_PID=$!
 
 # A clean start for the chat flows: every run signs the test accounts in on a fresh emulator, whose
