@@ -883,3 +883,5 @@ echo "Done. Next, with the main Codespace's server running and apps/mobile/e2e/.
 echo "  bash device-tests.sh --open-ports"
 echo "It builds two extra APKs, sets the test data as Actions secrets, starts the workflow and follows it"
 echo "(an hour or more for every cell); the report comes back here and into the main Codespace."
+
+

@@ -1,17 +1,17 @@
-device-tests diagnosis — run 20261115-235017
+device-tests diagnosis — run 20261116-130430
 
 == Report
-Classroom device tests (V12-22) — bundle 20261115-235017, Android API 34, GitHub runner
+Classroom device tests (V12-22) — bundle 20261116-130430, Android API 34, GitHub runner
 Server: https://opulent-tribble-xr969v7jj7xjhvx6q-4000.app.github.dev answers /healthz.
 Emulator: Android 14 (API 34), Pixel 6 profile, Maestro 1.40.0.
 
 Device matrix cell: emulator, Android API 34, Pixel 6 profile (GitHub runner)
   instrumented tests (debug build): passed: OK (8 tests)
   chat partner setup: passed: signed in once, keys published
-  release: FAILED: send-message, upload-file, offline-message, offline-changes, offline-file, background-resume, microphone-permission · passed: sign-in, home, media · skipped: join-room (needs E2E_ZONE_CODE in e2e/.env); space-chat (needs E2E_SPACE in e2e/.env); change-setting (needs E2E_PERSONA,
+  release: FAILED: sign-in, send-message, upload-file, home, media, offline-message, offline-changes, offline-file, background-resume, microphone-permission · passed: none · skipped: join-room (needs E2E_ZONE_CODE in e2e/.env); space-chat (needs E2E_SPACE in e2e/.env); change-setting (needs E2E_PE
   release-expired-session: FAILED: expired-session · passed: none
-  release-small-screen: FAILED: send-message · passed: sign-in
-  release-tablet-screen: FAILED: send-message · passed: sign-in
+  release-small-screen: FAILED: sign-in, send-message · passed: none
+  release-tablet-screen: FAILED: sign-in, send-message · passed: none
 
 The debug build runs its instrumented tests here; its Maestro flows need Metro and the source
 tree. Not covered by an emulator: push notifications (need Firebase), audio interruptions by
@@ -31,90 +31,64 @@ Run ../subflows/ensure-signed-in.yaml...
   Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
   Run sign-in.yaml when "Sign in to your account." is visible...
 
-Element not found: Text matching regex: New
+Assertion is false: "Zones" is visible
 
 ==== Debug output (logs & screenshots) ====
 
-/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-expired-session/expired-session/.maestro/tests/2026-11-16_000133
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-expired-session/expired-session/.maestro/tests/2026-11-16_131520
 Texts on the screen when expired-session failed:
-  Persona: Public · Teacher 1. Change persona
-  T1
-  Public
-  ▾
-  Me
-  Good night, Teacher
-  TODAY
-  You can open Zones for up to 25 people.
-  &#127909;
-  Plan a Zone
-  Class 1 — lesson, Mon, Nov 16, 8:00 AM
-  Class 1 — lesson
-  Mon, Nov 16, 8:00 AM
-  Lobby
-  Class 1 — lesson, Tue, Nov 17, 8:00 AM
-  Tue, Nov 17, 8:00 AM
-  Class 1 — lesson, Wed, Nov 18, 8:00 AM
-  Wed, Nov 18, 8:00 AM
-  Class 1 — lesson, Thu, Nov 19, 8:00 AM
-  Thu, Nov 19, 8:00 AM
-  Class 1 — lesson, Fri, Nov 20, 8:00 AM
-  Fri, Nov 20, 8:00 AM
+  Mon, Nov 16
+  Gmail
+  Photos
+  YouTube
+  Home
+  Phone
+  Messages
+  Chrome
+  Classroom (preview)
+  Predicted app: Classroom (preview)
+  Search
+  Google app
+  Voice search
+  Google Lens
+
+Passed:  none
+Failed:  expired-session
+Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-expired-session
+E2E-RESULT passed= failed=expired-session skipped=
   ...
+Device: emulator-5554 (android), app: com.classroom.app.dev, second app: com.classroom.app.preview
+
+==> expired-session
+Running on classroom
+ > Flow expired-session
+Run ../subflows/ensure-signed-in.yaml...
   Run launch.yaml...
     Launch app "${APP_ID}"...  Run launch.yaml... RUNNING
   Run launch.yaml... RUNNING
   Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
   Run sign-in.yaml when "Sign in to your account." is visible...
 
-Element not found: Text matching regex: New
+Assertion is false: "Zones" is visible
 
 ==== Debug output (logs & screenshots) ====
 
-/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-expired-session/expired-session/.maestro/tests/2026-11-16_000133
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-expired-session/expired-session/.maestro/tests/2026-11-16_131520
 Texts on the screen when expired-session failed:
-  Persona: Public · Teacher 1. Change persona
-  T1
-  Public
-  ▾
-  Me
-  Good night, Teacher
-  TODAY
-  You can open Zones for up to 25 people.
-  &#127909;
-  Plan a Zone
-  Class 1 — lesson, Mon, Nov 16, 8:00 AM
-  Class 1 — lesson
-  Mon, Nov 16, 8:00 AM
-  Lobby
-  Class 1 — lesson, Tue, Nov 17, 8:00 AM
-  Tue, Nov 17, 8:00 AM
-  Class 1 — lesson, Wed, Nov 18, 8:00 AM
-  Wed, Nov 18, 8:00 AM
-  Class 1 — lesson, Thu, Nov 19, 8:00 AM
-  Thu, Nov 19, 8:00 AM
-  Class 1 — lesson, Fri, Nov 20, 8:00 AM
-  Fri, Nov 20, 8:00 AM
-  MESSAGES
-  No new messages.
-  COMMUNITY
-  Nothing new in your spaces.
-  NOTIFICATIONS
-  You are all caught up.
-  , Home
-  
+  Mon, Nov 16
+  Gmail
+  Photos
+  YouTube
   Home
-  , Zones
-  
-  Zones
-  , Messages
-  
+  Phone
   Messages
-  , Community
-  
-  Community
-  , Media
-  
-  Media
+  Chrome
+  Classroom (preview)
+  Predicted app: Classroom (preview)
+  Search
+  Google app
+  Voice search
+  Google Lens
 
 Passed:  none
 Failed:  expired-session
@@ -122,59 +96,28 @@ Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-androi
 E2E-RESULT passed= failed=expired-session skipped=
 
 -- release-expired-session / expired-session
-  FAILED at step 9: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"tapOnElement":{"selector":{"textRegex":"Messages","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":
-  message: Element not found: Text matching regex: New
-  FAILED at step 13: tapOnElement {"selector":{"textRegex":"New","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":false}
-  message: Element not found: Text matching regex: New
-  (commands-(16-expired-session.yaml).json: 12 steps completed)
+  FAILED at step 3: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  FAILED at step 8: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"runFlowCommand":{"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"launchAppCommand":{"appId":"${APP_
+  message: Assertion is false: "Zones" is visible
+  (commands-(16-expired-session.yaml).json: 8 steps completed)
   Texts on the screen when expired-session failed:
-    Persona: Public · Teacher 1. Change persona
-    T1
-    Public
-    ▾
-    Me
-    Good night, Teacher
-    TODAY
-    You can open Zones for up to 25 people.
-    &#127909;
-    Plan a Zone
-    Class 1 — lesson, Mon, Nov 16, 8:00 AM
-    Class 1 — lesson
-    Mon, Nov 16, 8:00 AM
-    Lobby
-    Class 1 — lesson, Tue, Nov 17, 8:00 AM
-    Tue, Nov 17, 8:00 AM
-    Class 1 — lesson, Wed, Nov 18, 8:00 AM
-    Wed, Nov 18, 8:00 AM
-    Class 1 — lesson, Thu, Nov 19, 8:00 AM
-    Thu, Nov 19, 8:00 AM
-    Class 1 — lesson, Fri, Nov 20, 8:00 AM
-    Fri, Nov 20, 8:00 AM
-    MESSAGES
-    No new messages.
-    COMMUNITY
-    Nothing new in your spaces.
-    NOTIFICATIONS
-    You are all caught up.
-    , Home
-    
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
     Home
-    , Zones
-    
-    Zones
-    , Messages
-    
+    Phone
     Messages
-    , Community
-    
-    Community
-    , Media
-    
-    Media
+    Chrome
+    Classroom (preview)
+    Predicted app: Classroom (preview)
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-    00:02:04.960 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Element not found: Text matching regex: New
-    00:02:05.434 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
-    java.lang.InterruptedException: sleep interrupted
+    13:15:41.999 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
   screenshots: 1 release-expired-session/expired-session/after-failure.png 
 
 ================================================================
@@ -186,6 +129,26 @@ Running on classroom
  > Flow sign-in
 Run flow when ${E2E_FRESH == '1'} is true...
 
+Assertion is false: "Zones" is visible
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-small-screen/sign-in/.maestro/tests/2026-11-16_131552
+Texts on the screen when sign-in failed:
+  Mon, Nov 16
+  Gmail
+  Photos
+  YouTube
+  Home
+  Phone
+  Messages
+  Chrome
+  Predicted app: Gmail
+  Search
+  Google app
+  Voice search
+  Google Lens
+
 ==> send-message
 Running on classroom
  > Flow send-message
@@ -196,31 +159,36 @@ Run ../subflows/ensure-signed-in.yaml...
   Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
   Run sign-in.yaml when "Sign in to your account." is visible...
 
-Element not found: Text matching regex: New
+Assertion is false: "Zones" is visible
 
 ==== Debug output (logs & screenshots) ====
-
-/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-small-screen/send-message/.maestro/tests/2026-11-16_000234
-Texts on the screen when send-message failed:
-  Persona: Public · Teacher 1. Change persona
-  T1
-  Public
-  ▾
-  Me
-  Good night, Teacher
-  TODAY
-  You can open Zones for up to 25 people.
-  &#127909;
-  Plan a Zone
-  Class 1 — lesson, Mon, Nov 16, 8:00 AM
-  Class 1 — lesson
-  Mon, Nov 16, 8:00 AM
-  Lobby
-  Class 1 — lesson, Tue, Nov 17, 8:00 AM
-  Tue, Nov 17, 8:00 AM
-  Class 1 — lesson, Wed, Nov 18, 8:00 AM
   ...
 
+==> sign-in
+Running on classroom
+ > Flow sign-in
+Run flow when ${E2E_FRESH == '1'} is true...
+
+Assertion is false: "Zones" is visible
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-small-screen/sign-in/.maestro/tests/2026-11-16_131552
+Texts on the screen when sign-in failed:
+  Mon, Nov 16
+  Gmail
+  Photos
+  YouTube
+  Home
+  Phone
+  Messages
+  Chrome
+  Predicted app: Gmail
+  Search
+  Google app
+  Voice search
+  Google Lens
+
 ==> send-message
 Running on classroom
  > Flow send-message
@@ -231,112 +199,78 @@ Run ../subflows/ensure-signed-in.yaml...
   Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
   Run sign-in.yaml when "Sign in to your account." is visible...
 
-Element not found: Text matching regex: New
+Assertion is false: "Zones" is visible
 
 ==== Debug output (logs & screenshots) ====
 
-/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-small-screen/send-message/.maestro/tests/2026-11-16_000234
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-small-screen/send-message/.maestro/tests/2026-11-16_131624
 Texts on the screen when send-message failed:
-  Persona: Public · Teacher 1. Change persona
-  T1
-  Public
-  ▾
-  Me
-  Good night, Teacher
-  TODAY
-  You can open Zones for up to 25 people.
-  &#127909;
-  Plan a Zone
-  Class 1 — lesson, Mon, Nov 16, 8:00 AM
-  Class 1 — lesson
-  Mon, Nov 16, 8:00 AM
-  Lobby
-  Class 1 — lesson, Tue, Nov 17, 8:00 AM
-  Tue, Nov 17, 8:00 AM
-  Class 1 — lesson, Wed, Nov 18, 8:00 AM
-  Wed, Nov 18, 8:00 AM
-  Class 1 — lesson, Thu, Nov 19, 8:00 AM
-  Thu, Nov 19, 8:00 AM
-  Class 1 — lesson, Fri, Nov 20, 8:00 AM
-  Fri, Nov 20, 8:00 AM
-  MESSAGES
-  , Home
-  
+  Mon, Nov 16
+  Gmail
+  Photos
+  YouTube
   Home
-  , Zones
-  
-  Zones
-  , Messages
-  
+  Phone
   Messages
-  , Community
-  
-  Community
-  , Media
-  
-  Media
+  Chrome
+  Predicted app: Gmail
+  Search
+  Google app
+  Voice search
+  Google Lens
 
-Passed:  sign-in
-Failed:  send-message
+Passed:  none
+Failed:  sign-in send-message
 Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-small-screen
-E2E-RESULT passed=sign-in failed=send-message skipped=
+E2E-RESULT passed= failed=sign-in,send-message skipped=
 
 -- release-small-screen / send-message
-  FAILED at step 5: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"tapOnElement":{"selector":{"textRegex":"Messages","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":
-  message: Element not found: Text matching regex: New
-  FAILED at step 5: tapOnElement {"selector":{"textRegex":"New","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":false}
-  message: Element not found: Text matching regex: New
-  (commands-(03-send-message.yaml).json: 11 steps completed)
+  FAILED at step 5: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  FAILED at step 8: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"runFlowCommand":{"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"launchAppCommand":{"appId":"${APP_
+  message: Assertion is false: "Zones" is visible
+  (commands-(03-send-message.yaml).json: 7 steps completed)
   Texts on the screen when send-message failed:
-    Persona: Public · Teacher 1. Change persona
-    T1
-    Public
-    ▾
-    Me
-    Good night, Teacher
-    TODAY
-    You can open Zones for up to 25 people.
-    &#127909;
-    Plan a Zone
-    Class 1 — lesson, Mon, Nov 16, 8:00 AM
-    Class 1 — lesson
-    Mon, Nov 16, 8:00 AM
-    Lobby
-    Class 1 — lesson, Tue, Nov 17, 8:00 AM
-    Tue, Nov 17, 8:00 AM
-    Class 1 — lesson, Wed, Nov 18, 8:00 AM
-    Wed, Nov 18, 8:00 AM
-    Class 1 — lesson, Thu, Nov 19, 8:00 AM
-    Thu, Nov 19, 8:00 AM
-    Class 1 — lesson, Fri, Nov 20, 8:00 AM
-    Fri, Nov 20, 8:00 AM
-    MESSAGES
-    , Home
-    
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
     Home
-    , Zones
-    
-    Zones
-    , Messages
-    
+    Phone
     Messages
-    , Community
-    
-    Community
-    , Media
-    
-    Media
+    Chrome
+    Predicted app: Gmail
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-    00:03:05.299 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Element not found: Text matching regex: New
-    00:03:05.743 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
+    13:16:45.331 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
+    13:16:45.804 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
     java.lang.InterruptedException: sleep interrupted
   screenshots: 1 release-small-screen/send-message/after-failure.png 
 
 -- release-small-screen / sign-in
-  (commands-(01-sign-in.yaml).json: 9 steps completed)
-  no failed step recorded in the command files
+  FAILED at step 3: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  (commands-(01-sign-in.yaml).json: 6 steps completed)
+  Texts on the screen when sign-in failed:
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
+    Home
+    Phone
+    Messages
+    Chrome
+    Predicted app: Gmail
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-  screenshots: 0  
+    13:16:14.581 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
+  screenshots: 1 release-small-screen/sign-in/after-failure.png 
 
 ================================================================
 == Cell release-tablet-screen: run.sh output (first 40 and last 60 lines)
@@ -347,6 +281,29 @@ Running on classroom
  > Flow sign-in
 Run flow when ${E2E_FRESH == '1'} is true...
 
+Assertion is false: "Zones" is visible
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-tablet-screen/sign-in/.maestro/tests/2026-11-16_131655
+Texts on the screen when sign-in failed:
+  Mon, Nov 16
+  Gmail
+  Photos
+  YouTube
+  Home
+  Search
+  Google app
+  Voice search
+  Google Lens
+  Phone
+  Messages
+  Chrome
+  Predicted app: Gmail
+  Predicted app: YouTube
+  Settings
+  Predicted app: Settings
+
 ==> send-message
 Running on classroom
  > Flow send-message
@@ -357,30 +314,29 @@ Run ../subflows/ensure-signed-in.yaml...
   Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
   Run sign-in.yaml when "Sign in to your account." is visible...
 
-Element not found: Text matching regex: New
-
-==== Debug output (logs & screenshots) ====
-
-/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-tablet-screen/send-message/.maestro/tests/2026-11-16_000333
-Texts on the screen when send-message failed:
-  Sign In
-  Use Messages without an account
-  Illustration of the media sharing feature
-  Share videos as they're&#10;meant to be seen
-  Preserve sharp video clarity when you&#10;sign in and send Google Photos links.
-  How it works
-
-Passed:  sign-in
-Failed:  send-message
-Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-tablet-screen
-E2E-RESULT passed=sign-in failed=send-message skipped=
   ...
-Device: emulator-5554 (android), app: com.classroom.app.dev
+Assertion is false: "Zones" is visible
 
-==> sign-in
-Running on classroom
- > Flow sign-in
-Run flow when ${E2E_FRESH == '1'} is true...
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-tablet-screen/sign-in/.maestro/tests/2026-11-16_131655
+Texts on the screen when sign-in failed:
+  Mon, Nov 16
+  Gmail
+  Photos
+  YouTube
+  Home
+  Search
+  Google app
+  Voice search
+  Google Lens
+  Phone
+  Messages
+  Chrome
+  Predicted app: Gmail
+  Predicted app: YouTube
+  Settings
+  Predicted app: Settings
 
 ==> send-message
 Running on classroom
@@ -392,48 +348,85 @@ Run ../subflows/ensure-signed-in.yaml...
   Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
   Run sign-in.yaml when "Sign in to your account." is visible...
 
-Element not found: Text matching regex: New
+Assertion is false: "Zones" is visible
 
 ==== Debug output (logs & screenshots) ====
 
-/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-tablet-screen/send-message/.maestro/tests/2026-11-16_000333
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-tablet-screen/send-message/.maestro/tests/2026-11-16_131727
 Texts on the screen when send-message failed:
-  Sign In
-  Use Messages without an account
-  Illustration of the media sharing feature
-  Share videos as they're&#10;meant to be seen
-  Preserve sharp video clarity when you&#10;sign in and send Google Photos links.
-  How it works
+  Mon, Nov 16
+  Gmail
+  Photos
+  YouTube
+  Home
+  Search
+  Google app
+  Voice search
+  Google Lens
+  Phone
+  Messages
+  Chrome
+  Predicted app: Gmail
+  Predicted app: YouTube
+  Settings
+  Predicted app: Settings
 
-Passed:  sign-in
-Failed:  send-message
+Passed:  none
+Failed:  sign-in send-message
 Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release-tablet-screen
-E2E-RESULT passed=sign-in failed=send-message skipped=
+E2E-RESULT passed= failed=sign-in,send-message skipped=
 
 -- release-tablet-screen / send-message
-  FAILED at step 9: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"tapOnElement":{"selector":{"textRegex":"Messages","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":
-  message: Element not found: Text matching regex: New
-  FAILED at step 10: tapOnElement {"selector":{"textRegex":"New","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":false}
-  message: Element not found: Text matching regex: New
-  (commands-(03-send-message.yaml).json: 11 steps completed)
+  FAILED at step 4: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  FAILED at step 8: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"runFlowCommand":{"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"launchAppCommand":{"appId":"${APP_
+  message: Assertion is false: "Zones" is visible
+  (commands-(03-send-message.yaml).json: 7 steps completed)
   Texts on the screen when send-message failed:
-    Sign In
-    Use Messages without an account
-    Illustration of the media sharing feature
-    Share videos as they're&#10;meant to be seen
-    Preserve sharp video clarity when you&#10;sign in and send Google Photos links.
-    How it works
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
+    Home
+    Search
+    Google app
+    Voice search
+    Google Lens
+    Phone
+    Messages
+    Chrome
+    Predicted app: Gmail
+    Predicted app: YouTube
+    Settings
+    Predicted app: Settings
   end of maestro.log (errors and warnings):
-    00:04:06.373 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Element not found: Text matching regex: New
+    13:17:49.672 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
   screenshots: 1 release-tablet-screen/send-message/after-failure.png 
 
 -- release-tablet-screen / sign-in
-  (commands-(01-sign-in.yaml).json: 9 steps completed)
-  no failed step recorded in the command files
+  FAILED at step 2: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  (commands-(01-sign-in.yaml).json: 6 steps completed)
+  Texts on the screen when sign-in failed:
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
+    Home
+    Search
+    Google app
+    Voice search
+    Google Lens
+    Phone
+    Messages
+    Chrome
+    Predicted app: Gmail
+    Predicted app: YouTube
+    Settings
+    Predicted app: Settings
   end of maestro.log (errors and warnings):
-    00:03:27.484 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
-    java.lang.InterruptedException: sleep interrupted
-  screenshots: 0  
+    13:17:17.006 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
+  screenshots: 1 release-tablet-screen/sign-in/after-failure.png 
 
 ================================================================
 == Cell release: run.sh output (first 40 and last 60 lines)
@@ -444,6 +437,26 @@ Running on classroom
  > Flow sign-in
 Run flow when ${E2E_FRESH == '1'} is true...
 
+Assertion is false: "Zones" is visible
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release/sign-in/.maestro/tests/2026-11-16_131006
+Texts on the screen when sign-in failed:
+  Mon, Nov 16
+  Gmail
+  Photos
+  YouTube
+  Home
+  Phone
+  Messages
+  Chrome
+  Predicted app: Gmail
+  Search
+  Google app
+  Voice search
+  Google Lens
+
 ==> send-message
 Running on classroom
  > Flow send-message
@@ -454,82 +467,62 @@ Run ../subflows/ensure-signed-in.yaml...
   Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
   Run sign-in.yaml when "Sign in to your account." is visible...
 
-Element not found: Text matching regex: New
+Assertion is false: "Zones" is visible
 
 ==== Debug output (logs & screenshots) ====
-
-/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release/send-message/.maestro/tests/2026-11-15_235532
-Texts on the screen when send-message failed:
-  Persona: Public · Teacher 1. Change persona
-  T1
-  Public
-  ▾
-  Me
-  Good evening, Teacher
-  TODAY
-  You can open Zones for up to 25 people.
-  &#127909;
-  Plan a Zone
-  Class 1 — lesson, Mon, Nov 16, 8:00 AM
-  Class 1 — lesson
-  Mon, Nov 16, 8:00 AM
-  Lobby
-  Class 1 — lesson, Tue, Nov 17, 8:00 AM
-  Tue, Nov 17, 8:00 AM
-  Class 1 — lesson, Wed, Nov 18, 8:00 AM
   ...
-Element not found: Text matching regex: New
+  Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
+  Run sign-in.yaml when "Sign in to your account." is visible...
+
+Assertion is false: "Zones" is visible
 
 ==== Debug output (logs & screenshots) ====
 
-/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release/microphone-permission/.maestro/tests/2026-11-16_000052
-Texts on the screen when microphone-permission failed:
-  Persona: Public · Teacher 1. Change persona
-  T1
-  Public
-  ▾
-  Me
-  Good night, Teacher
-  TODAY
-  You can open Zones for up to 25 people.
-  &#127909;
-  Plan a Zone
-  Class 1 — lesson, Mon, Nov 16, 8:00 AM
-  Class 1 — lesson
-  Mon, Nov 16, 8:00 AM
-  Lobby
-  Class 1 — lesson, Tue, Nov 17, 8:00 AM
-  Tue, Nov 17, 8:00 AM
-  Class 1 — lesson, Wed, Nov 18, 8:00 AM
-  Wed, Nov 18, 8:00 AM
-  Class 1 — lesson, Thu, Nov 19, 8:00 AM
-  Thu, Nov 19, 8:00 AM
-  Class 1 — lesson, Fri, Nov 20, 8:00 AM
-  Fri, Nov 20, 8:00 AM
-  MESSAGES
-  No new messages.
-  COMMUNITY
-  Nothing new in your spaces.
-  NOTIFICATIONS
-  You are all caught up.
-  , Home
-  
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release/background-resume/.maestro/tests/2026-11-16_131417
+Texts on the screen when background-resume failed:
+  Mon, Nov 16
+  Gmail
+  Photos
+  YouTube
   Home
-  , Zones
-  
-  Zones
-  , Messages
-  
+  Phone
   Messages
-  , Community
-  
-  Community
-  , Media
-  
-  Media
+  Chrome
+  Predicted app: Gmail
+  Search
+  Google app
+  Voice search
+  Google Lens
 
-Passed:  sign-in home media
-Failed:  send-message upload-file offline-message offline-changes offline-file background-resume microphone-permission
+==> microphone-permission
+Running on classroom
+ > Flow microphone-permission
+Launch app "${APP_ID}"... COMPLETED
+Assert that "Sign in to your account\.|Zones" is visible...Run ../subflows/sign-in.yaml when "Sign in to your account." is visible...
+Run ../subflows/sign-in.yaml when "Sign in to your account." is visible...
+
+Element not found: Id matching regex: tab-messages
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release/microphone-permission/.maestro/tests/2026-11-16_131448
+Texts on the screen when microphone-permission failed:
+  Mon, Nov 16
+  Gmail
+  Photos
+  YouTube
+  Home
+  Phone
+  Messages
+  Chrome
+  Predicted app: Gmail
+  Search
+  Google app
+  Voice search
+  Google Lens
+
+Passed:  none
+Failed:  sign-in send-message upload-file home media offline-message offline-changes offline-file background-resume microphone-permission
 Skipped: join-room (needs E2E_ZONE_CODE in e2e/.env)
 Skipped: space-chat (needs E2E_SPACE in e2e/.env)
 Skipped: change-setting (needs E2E_PERSONA, E2E_PERSONA_DEFAULT in e2e/.env)
@@ -537,541 +530,354 @@ Skipped: deep-link (needs E2E_ZONE_CODE in e2e/.env)
 Skipped: push-tap (Android needs a real FCM push)
 Skipped: expired-session (APP_ID_SECOND is not installed)
 Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release
-E2E-RESULT passed=sign-in,home,media failed=send-message,upload-file,offline-message,offline-changes,offline-file,background-resume,microphone-permission skipped=join-room,space-chat,change-setting,deep-link,push-tap,expired-session
+E2E-RESULT passed= failed=sign-in,send-message,upload-file,home,media,offline-message,offline-changes,offline-file,background-resume,microphone-permission skipped=join-room,space-chat,change-setting,deep-link,push-tap,expired-session
 
 -- release / background-resume
-  FAILED at step 8: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"tapOnElement":{"selector":{"textRegex":"Messages","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":
-  message: Element not found: Text matching regex: New
-  FAILED at step 9: tapOnElement {"selector":{"textRegex":"New","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":false}
-  message: Element not found: Text matching regex: New
-  (commands-(14-background-resume.yaml).json: 12 steps completed)
+  FAILED at step 1: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"runFlowCommand":{"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"launchAppCommand":{"appId":"${APP_
+  message: Assertion is false: "Zones" is visible
+  FAILED at step 3: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  (commands-(14-background-resume.yaml).json: 8 steps completed)
   Texts on the screen when background-resume failed:
-    Persona: Public · Teacher 1. Change persona
-    T1
-    Public
-    ▾
-    Me
-    Good night, Teacher
-    TODAY
-    You can open Zones for up to 25 people.
-    &#127909;
-    Plan a Zone
-    Class 1 — lesson, Mon, Nov 16, 8:00 AM
-    Class 1 — lesson
-    Mon, Nov 16, 8:00 AM
-    Lobby
-    Class 1 — lesson, Tue, Nov 17, 8:00 AM
-    Tue, Nov 17, 8:00 AM
-    Class 1 — lesson, Wed, Nov 18, 8:00 AM
-    Wed, Nov 18, 8:00 AM
-    Class 1 — lesson, Thu, Nov 19, 8:00 AM
-    Thu, Nov 19, 8:00 AM
-    Class 1 — lesson, Fri, Nov 20, 8:00 AM
-    Fri, Nov 20, 8:00 AM
-    MESSAGES
-    No new messages.
-    COMMUNITY
-    Nothing new in your spaces.
-    NOTIFICATIONS
-    You are all caught up.
-    , Home
-    
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
     Home
-    , Zones
-    
-    Zones
-    , Messages
-    
+    Phone
     Messages
-    , Community
-    
-    Community
-    , Media
-    
-    Media
+    Chrome
+    Predicted app: Gmail
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-    00:00:43.818 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Element not found: Text matching regex: New
-    00:00:44.312 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
+    13:14:38.519 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
+    13:14:38.961 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
     java.lang.InterruptedException: sleep interrupted
   screenshots: 1 release/background-resume/after-failure.png 
 
 -- release / home
-  (commands-(09-home.yaml).json: 14 steps completed)
-  no failed step recorded in the command files
+  FAILED at step 4: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"runFlowCommand":{"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"launchAppCommand":{"appId":"${APP_
+  message: Assertion is false: "Zones" is visible
+  FAILED at step 6: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  (commands-(09-home.yaml).json: 7 steps completed)
+  Texts on the screen when home failed:
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
+    Home
+    Phone
+    Messages
+    Chrome
+    Predicted app: Gmail
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-  screenshots: 0  
+    13:12:03.065 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
+  screenshots: 1 release/home/after-failure.png 
 
 -- release / media
-  (commands-(10-media.yaml).json: 23 steps completed)
-  no failed step recorded in the command files
+  FAILED at step 6: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"runFlowCommand":{"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"launchAppCommand":{"appId":"${APP_
+  message: Assertion is false: "Zones" is visible
+  FAILED at step 8: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  (commands-(10-media.yaml).json: 7 steps completed)
+  Texts on the screen when media failed:
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
+    Home
+    Phone
+    Messages
+    Chrome
+    Predicted app: Gmail
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-  screenshots: 0  
+    13:12:33.630 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
+    13:12:34.105 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
+    java.lang.InterruptedException: sleep interrupted
+  screenshots: 1 release/media/after-failure.png 
 
 -- release / microphone-permission
-  FAILED at step 1: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"tapOnElement":{"selector":{"textRegex":"Messages","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":
-  message: Element not found: Text matching regex: New
-  FAILED at step 7: tapOnElement {"selector":{"textRegex":"New","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":false}
-  message: Element not found: Text matching regex: New
-  (commands-(15-microphone-permission.yaml).json: 6 steps completed)
+  FAILED at step 1: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"tapOnElement":{"selector":{"idRegex":"tab-messages","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional
+  message: Element not found: Id matching regex: tab-messages
+  FAILED at step 4: tapOnElement {"selector":{"idRegex":"tab-messages","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":false}
+  message: Element not found: Id matching regex: tab-messages
+  (commands-(15-microphone-permission.yaml).json: 5 steps completed)
   Texts on the screen when microphone-permission failed:
-    Persona: Public · Teacher 1. Change persona
-    T1
-    Public
-    ▾
-    Me
-    Good night, Teacher
-    TODAY
-    You can open Zones for up to 25 people.
-    &#127909;
-    Plan a Zone
-    Class 1 — lesson, Mon, Nov 16, 8:00 AM
-    Class 1 — lesson
-    Mon, Nov 16, 8:00 AM
-    Lobby
-    Class 1 — lesson, Tue, Nov 17, 8:00 AM
-    Tue, Nov 17, 8:00 AM
-    Class 1 — lesson, Wed, Nov 18, 8:00 AM
-    Wed, Nov 18, 8:00 AM
-    Class 1 — lesson, Thu, Nov 19, 8:00 AM
-    Thu, Nov 19, 8:00 AM
-    Class 1 — lesson, Fri, Nov 20, 8:00 AM
-    Fri, Nov 20, 8:00 AM
-    MESSAGES
-    No new messages.
-    COMMUNITY
-    Nothing new in your spaces.
-    NOTIFICATIONS
-    You are all caught up.
-    , Home
-    
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
     Home
-    , Zones
-    
-    Zones
-    , Messages
-    
+    Phone
     Messages
-    , Community
-    
-    Community
-    , Media
-    
-    Media
+    Chrome
+    Predicted app: Gmail
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-    00:01:23.311 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Element not found: Text matching regex: New
-    00:01:23.765 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
+    13:15:08.948 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Element not found: Id matching regex: tab-messages
+    13:15:09.418 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
     java.lang.InterruptedException: sleep interrupted
   screenshots: 1 release/microphone-permission/after-failure.png 
 
 -- release / offline-changes
-  FAILED at step 6: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"tapOnElement":{"selector":{"textRegex":"Messages","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":
-  message: Element not found: Text matching regex: New
-  FAILED at step 7: tapOnElement {"selector":{"textRegex":"New","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":false}
-  message: Element not found: Text matching regex: New
-  (commands-(12-offline-changes.yaml).json: 12 steps completed)
+  FAILED at step 3: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  FAILED at step 8: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"runFlowCommand":{"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"launchAppCommand":{"appId":"${APP_
+  message: Assertion is false: "Zones" is visible
+  (commands-(12-offline-changes.yaml).json: 8 steps completed)
   Texts on the screen when offline-changes failed:
-    Persona: Public · Teacher 1. Change persona
-    T1
-    Public
-    ▾
-    Me
-    Good evening, Teacher
-    TODAY
-    You can open Zones for up to 25 people.
-    &#127909;
-    Plan a Zone
-    Class 1 — lesson, Mon, Nov 16, 8:00 AM
-    Class 1 — lesson
-    Mon, Nov 16, 8:00 AM
-    Lobby
-    Class 1 — lesson, Tue, Nov 17, 8:00 AM
-    Tue, Nov 17, 8:00 AM
-    Class 1 — lesson, Wed, Nov 18, 8:00 AM
-    Wed, Nov 18, 8:00 AM
-    Class 1 — lesson, Thu, Nov 19, 8:00 AM
-    Thu, Nov 19, 8:00 AM
-    Class 1 — lesson, Fri, Nov 20, 8:00 AM
-    Fri, Nov 20, 8:00 AM
-    MESSAGES
-    No new messages.
-    COMMUNITY
-    Nothing new in your spaces.
-    NOTIFICATIONS
-    You are all caught up.
-    , Home
-    
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
     Home
-    , Zones
-    
-    Zones
-    , Messages
-    
+    Phone
     Messages
-    , Community
-    
-    Community
-    , Media
-    
-    Media
+    Chrome
+    Predicted app: Gmail
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-    23:59:22.573 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Element not found: Text matching regex: New
+    13:13:35.786 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
   screenshots: 1 release/offline-changes/after-failure.png 
 
 -- release / offline-file
-  FAILED at step 4: tapOnElement {"selector":{"textRegex":"New","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":false}
-  message: Element not found: Text matching regex: New
-  FAILED at step 6: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"tapOnElement":{"selector":{"textRegex":"Messages","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":
-  message: Element not found: Text matching regex: New
-  (commands-(13-offline-file.yaml).json: 12 steps completed)
+  FAILED at step 4: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"runFlowCommand":{"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"launchAppCommand":{"appId":"${APP_
+  message: Assertion is false: "Zones" is visible
+  FAILED at step 6: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  (commands-(13-offline-file.yaml).json: 8 steps completed)
   Texts on the screen when offline-file failed:
-    Persona: Public · Teacher 1. Change persona
-    T1
-    Public
-    ▾
-    Me
-    Good night, Teacher
-    TODAY
-    You can open Zones for up to 25 people.
-    &#127909;
-    Plan a Zone
-    Class 1 — lesson, Mon, Nov 16, 8:00 AM
-    Class 1 — lesson
-    Mon, Nov 16, 8:00 AM
-    Lobby
-    Class 1 — lesson, Tue, Nov 17, 8:00 AM
-    Tue, Nov 17, 8:00 AM
-    Class 1 — lesson, Wed, Nov 18, 8:00 AM
-    Wed, Nov 18, 8:00 AM
-    Class 1 — lesson, Thu, Nov 19, 8:00 AM
-    Thu, Nov 19, 8:00 AM
-    Class 1 — lesson, Fri, Nov 20, 8:00 AM
-    Fri, Nov 20, 8:00 AM
-    MESSAGES
-    No new messages.
-    COMMUNITY
-    Nothing new in your spaces.
-    NOTIFICATIONS
-    You are all caught up.
-    , Home
-    
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
     Home
-    , Zones
-    
-    Zones
-    , Messages
-    
+    Phone
     Messages
-    , Community
-    
-    Community
-    , Media
-    
-    Media
+    Chrome
+    Predicted app: Gmail
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-    00:00:03.581 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Element not found: Text matching regex: New
-    00:00:04.026 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
-    java.lang.InterruptedException: sleep interrupted
+    13:14:07.913 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
   screenshots: 1 release/offline-file/after-failure.png 
 
 -- release / offline-message
-  FAILED at step 5: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"tapOnElement":{"selector":{"textRegex":"Messages","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":
-  message: Element not found: Text matching regex: New
-  FAILED at step 9: tapOnElement {"selector":{"textRegex":"New","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":false}
-  message: Element not found: Text matching regex: New
-  (commands-(11-offline-message.yaml).json: 12 steps completed)
+  FAILED at step 3: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  FAILED at step 5: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"runFlowCommand":{"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"launchAppCommand":{"appId":"${APP_
+  message: Assertion is false: "Zones" is visible
+  (commands-(11-offline-message.yaml).json: 8 steps completed)
   Texts on the screen when offline-message failed:
-    Persona: Public · Teacher 1. Change persona
-    T1
-    Public
-    ▾
-    Me
-    Good evening, Teacher
-    TODAY
-    You can open Zones for up to 25 people.
-    &#127909;
-    Plan a Zone
-    Class 1 — lesson, Mon, Nov 16, 8:00 AM
-    Class 1 — lesson
-    Mon, Nov 16, 8:00 AM
-    Lobby
-    Class 1 — lesson, Tue, Nov 17, 8:00 AM
-    Tue, Nov 17, 8:00 AM
-    Class 1 — lesson, Wed, Nov 18, 8:00 AM
-    Wed, Nov 18, 8:00 AM
-    Class 1 — lesson, Thu, Nov 19, 8:00 AM
-    Thu, Nov 19, 8:00 AM
-    Class 1 — lesson, Fri, Nov 20, 8:00 AM
-    Fri, Nov 20, 8:00 AM
-    MESSAGES
-    No new messages.
-    COMMUNITY
-    Nothing new in your spaces.
-    NOTIFICATIONS
-    You are all caught up.
-    , Home
-    
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
     Home
-    , Zones
-    
-    Zones
-    , Messages
-    
+    Phone
     Messages
-    , Community
-    
-    Community
-    , Media
-    
-    Media
+    Chrome
+    Predicted app: Gmail
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-    23:58:41.800 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Element not found: Text matching regex: New
+    13:13:04.894 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
   screenshots: 1 release/offline-message/after-failure.png 
 
 -- release / send-message
-  FAILED at step 9: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"tapOnElement":{"selector":{"textRegex":"Messages","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":
-  message: Element not found: Text matching regex: New
-  FAILED at step 10: tapOnElement {"selector":{"textRegex":"New","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":false}
-  message: Element not found: Text matching regex: New
-  (commands-(03-send-message.yaml).json: 11 steps completed)
+  FAILED at step 1: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"runFlowCommand":{"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"launchAppCommand":{"appId":"${APP_
+  message: Assertion is false: "Zones" is visible
+  FAILED at step 5: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  (commands-(03-send-message.yaml).json: 7 steps completed)
   Texts on the screen when send-message failed:
-    Persona: Public · Teacher 1. Change persona
-    T1
-    Public
-    ▾
-    Me
-    Good evening, Teacher
-    TODAY
-    You can open Zones for up to 25 people.
-    &#127909;
-    Plan a Zone
-    Class 1 — lesson, Mon, Nov 16, 8:00 AM
-    Class 1 — lesson
-    Mon, Nov 16, 8:00 AM
-    Lobby
-    Class 1 — lesson, Tue, Nov 17, 8:00 AM
-    Tue, Nov 17, 8:00 AM
-    Class 1 — lesson, Wed, Nov 18, 8:00 AM
-    Wed, Nov 18, 8:00 AM
-    Class 1 — lesson, Thu, Nov 19, 8:00 AM
-    Thu, Nov 19, 8:00 AM
-    Class 1 — lesson, Fri, Nov 20, 8:00 AM
-    Fri, Nov 20, 8:00 AM
-    MESSAGES
-    No new messages.
-    COMMUNITY
-    Nothing new in your spaces.
-    NOTIFICATIONS
-    You are all caught up.
-    , Home
-    
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
     Home
-    , Zones
-    
-    Zones
-    , Messages
-    
+    Phone
     Messages
-    , Community
-    
-    Community
-    , Media
-    
-    Media
+    Chrome
+    Predicted app: Gmail
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-    23:56:03.151 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Element not found: Text matching regex: New
-    23:56:03.601 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
-    java.lang.InterruptedException: sleep interrupted
+    13:10:58.844 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
   screenshots: 1 release/send-message/after-failure.png 
 
 -- release / sign-in
-  (commands-(01-sign-in.yaml).json: 9 steps completed)
-  no failed step recorded in the command files
+  FAILED at step 6: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  (commands-(01-sign-in.yaml).json: 6 steps completed)
+  Texts on the screen when sign-in failed:
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
+    Home
+    Phone
+    Messages
+    Chrome
+    Predicted app: Gmail
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-  screenshots: 0  
+    13:10:27.391 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
+    13:10:28.248 [ERROR] maestro.cli.session.MaestroSessionManager.newSession$lambda$0: Failed to record heartbeat
+    java.lang.InterruptedException: sleep interrupted
+  screenshots: 1 release/sign-in/after-failure.png 
 
 -- release / upload-file
-  FAILED at step 2: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"tapOnElement":{"selector":{"textRegex":"Messages","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":
-  message: Element not found: Text matching regex: New
-  FAILED at step 10: tapOnElement {"selector":{"textRegex":"New","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":false}
-  message: Element not found: Text matching regex: New
-  (commands-(04-upload-file.yaml).json: 11 steps completed)
+  FAILED at step 5: runFlowCommand {"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"runFlowCommand":{"commands":[{"applyConfigurationCommand":{"config":{"appId":"${APP_ID}"},"optional":false}},{"launchAppCommand":{"appId":"${APP_
+  message: Assertion is false: "Zones" is visible
+  FAILED at step 8: assertConditionCommand {"condition":{"visible":{"textRegex":"Zones","optional":false}},"optional":false}
+  message: Assertion is false: "Zones" is visible
+  (commands-(04-upload-file.yaml).json: 7 steps completed)
   Texts on the screen when upload-file failed:
-    Persona: Public · Teacher 1. Change persona
-    T1
-    Public
-    ▾
-    Me
-    Good evening, Teacher
-    TODAY
-    You can open Zones for up to 25 people.
-    &#127909;
-    Plan a Zone
-    Class 1 — lesson, Mon, Nov 16, 8:00 AM
-    Class 1 — lesson
-    Mon, Nov 16, 8:00 AM
-    Lobby
-    Class 1 — lesson, Tue, Nov 17, 8:00 AM
-    Tue, Nov 17, 8:00 AM
-    Class 1 — lesson, Wed, Nov 18, 8:00 AM
-    Wed, Nov 18, 8:00 AM
-    Class 1 — lesson, Thu, Nov 19, 8:00 AM
-    Thu, Nov 19, 8:00 AM
-    Class 1 — lesson, Fri, Nov 20, 8:00 AM
-    Fri, Nov 20, 8:00 AM
-    MESSAGES
-    No new messages.
-    COMMUNITY
-    Nothing new in your spaces.
-    NOTIFICATIONS
-    You are all caught up.
-    , Home
-    
+    Mon, Nov 16
+    Gmail
+    Photos
+    YouTube
     Home
-    , Zones
-    
-    Zones
-    , Messages
-    
+    Phone
     Messages
-    , Community
-    
-    Community
-    , Media
-    
-    Media
+    Chrome
+    Predicted app: Gmail
+    Search
+    Google app
+    Voice search
+    Google Lens
   end of maestro.log (errors and warnings):
-    23:56:45.797 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Element not found: Text matching regex: New
+    13:11:32.070 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Assertion is false: "Zones" is visible
   screenshots: 1 release/upload-file/after-failure.png 
 
 ================================================================
 == Sign-in probe: what the screen shows 45 seconds after Enter
 Texts on the screen after the sign-in attempt:
-  Persona: Public · Teacher 1. Change persona
-  T1
-  Public
-  ▾
-  Me
-  Good evening, Teacher
-  TODAY
-  You can open Zones for up to 25 people.
-  🎥
-  Plan a Zone
-  Class 1 — lesson, Mon, Nov 16, 8:00 AM
-  Class 1 — lesson
-  Mon, Nov 16, 8:00 AM
-  Lobby
-  Class 1 — lesson, Tue, Nov 17, 8:00 AM
-  Tue, Nov 17, 8:00 AM
-  Class 1 — lesson, Wed, Nov 18, 8:00 AM
-  Wed, Nov 18, 8:00 AM
-  Class 1 — lesson, Thu, Nov 19, 8:00 AM
-  Thu, Nov 19, 8:00 AM
-  Class 1 — lesson, Fri, Nov 20, 8:00 AM
-  Fri, Nov 20, 8:00 AM
-  MESSAGES
-  No new messages.
-  COMMUNITY
-  Nothing new in your spaces.
-  NOTIFICATIONS
-  You are all caught up.
-  , Home
-  
+  Mon, Nov 16
+  Gmail
+  Photos
+  YouTube
   Home
-  , Zones
-  
-  Zones
-  , Messages
-  
+  Phone
   Messages
-  , Community
-  
-  Community
-  , Media
-  
-  Media
-  (screenshot: probe-screen.png — in the main Codespace's android-apk/device-tests-20261115-235017/)
+  Chrome
+  Classroom (dev)
+  Predicted app: Classroom (dev)
+  Search
+  Google app
+  Voice search
+  Google Lens
+  (screenshot: probe-screen.png — in the main Codespace's android-apk/device-tests-20261116-130430/)
 
 == Sign-in probe: the app's log lines (last 80)
-11-15 23:54:06.727 W/NetworkScheduler( 5620): 	at bytb.n(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
-11-15 23:54:06.727 W/NetworkScheduler( 5620): 	at bytb.u(:com.google.android.gms@231818047@23.18.18 (190800-535401451):20)
-11-15 23:54:06.727 W/NetworkScheduler( 5620): 	at bytb.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
-11-15 23:54:06.727 W/NetworkScheduler( 5620): 	at byot.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):9)
-11-15 23:54:06.727 W/NetworkScheduler( 5620): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
-11-15 23:54:06.727 W/NetworkScheduler( 5620): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
-11-15 23:54:06.727 W/NetworkScheduler( 5620): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-11-15 23:54:06.727 W/NetworkScheduler( 5620): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-11-15 23:54:06.727 W/NetworkScheduler( 5620): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-11-15 23:54:06.727 W/NetworkScheduler( 5620): 	at java.lang.Thread.run(Thread.java:1012)
-11-15 23:54:06.834 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:06.957 W/NetworkScheduler( 5620): Running in whitelist mode. Ignoring task: com.google.android.gms/.tapandpay.gcmtask.TapAndPayGcmTaskService{u=0 tag="keyguard.check" trigger=window{period=3600s,flex=1200s,earliest=2399s,latest=3599s} requirements=[NET_CONNECTED,PREFERRED_CHARGING] attri
-11-15 23:54:06.999 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.015 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:7 result: 3 elapsed_millis: 108 uptime_millis: 108 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.020 W/NetworkScheduler( 5620): Immediate task was not started com.google.android.gms/.tapandpay.gcmtask.TapAndPayGcmTaskService{u=0 tag="hce.dynamic_aid_registration.oneoff" trigger=window{start=0s,end=1s,earliest=0s,latest=0s} requirements=[NET_ANY,PREFERRED_CHARGING] attributes=[] s
-11-15 23:54:07.031 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:7 result: 1 elapsed_millis: 244 uptime_millis: 244 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.068 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.phenotype.service.sync.PhenotypeConfigurator started execution. cause:5 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.087 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.089 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 3 elapsed_millis: 21 uptime_millis: 21 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.192 W/.gms.persistent( 5620): Accessing hidden method Landroid/net/ConnectivityManager;->isNetworkSupported(I)Z (max-target-p, reflection, denied)
-11-15 23:54:07.236 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.237 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 48 uptime_millis: 48 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.269 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.304 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 37 uptime_millis: 37 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.402 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.435 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 57 uptime_millis: 57 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.481 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.494 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 17 uptime_millis: 17 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:07.516 I/ThreadNetworkModuleInit( 5721): phenotype flags updated [CONTEXT service_id=305 ]
-11-15 23:54:07.521 I/ThreadNetworkModuleInit( 5721): Enabled component com.google.android.gms.threadnetwork.ui.ShareCredentialsActivity [CONTEXT service_id=305 ]
-11-15 23:54:07.531 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 105 [CONTEXT service_id=218 ]
-11-15 23:54:07.532 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 11 uptime_millis: 11 exec_start_elapsed_seconds: 105 [CONTEXT service_id=218 ]
-11-15 23:54:08.398 W/NetworkScheduler( 5620): The extras of the task (com.google.android.gms.ocr.service.ModelCleanUpTaskService:type_[4]) are not valid to be persisted so that the task is not persisted [CONTEXT service_id=218 ]
-11-15 23:54:08.398 W/NetworkScheduler( 5620): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
-11-15 23:54:08.398 W/NetworkScheduler( 5620): 	at awaz.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):10)
-11-15 23:54:08.398 W/NetworkScheduler( 5620): 	at byui.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):44)
-11-15 23:54:08.398 W/NetworkScheduler( 5620): 	at bytb.n(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
-11-15 23:54:08.398 W/NetworkScheduler( 5620): 	at bytb.u(:com.google.android.gms@231818047@23.18.18 (190800-535401451):20)
-11-15 23:54:08.398 W/NetworkScheduler( 5620): 	at bytb.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
-11-15 23:54:08.398 W/NetworkScheduler( 5620): 	at byot.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):9)
-11-15 23:54:08.398 W/NetworkScheduler( 5620): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
-11-15 23:54:08.398 W/NetworkScheduler( 5620): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
-11-15 23:54:08.398 W/NetworkScheduler( 5620): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-11-15 23:54:08.398 W/NetworkScheduler( 5620): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-11-15 23:54:08.398 W/NetworkScheduler( 5620): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-11-15 23:54:08.398 W/NetworkScheduler( 5620): 	at java.lang.Thread.run(Thread.java:1012)
-11-15 23:54:08.625 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 106 [CONTEXT service_id=218 ]
-11-15 23:54:08.643 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:7 result: 1 elapsed_millis: 94 uptime_millis: 94 exec_start_elapsed_seconds: 106 [CONTEXT service_id=218 ]
-11-15 23:54:08.975 I/AndroidRuntime( 4730): VM exiting with result code 0.
-11-15 23:54:09.357 D/NetworkStatsObservers(  523): Unregistering RequestInfo from pid/uid:523/1000(android) for DataUsageRequest [ requestId=11, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thresholdInByte
-11-15 23:54:09.361 D/NetworkStatsObservers(  523): Registering observer for RequestInfo from pid/uid:523/1000(android) for DataUsageRequest [ requestId=12, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thre
-11-15 23:54:10.055 D/AndroidRuntime( 6171): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
-11-15 23:54:10.058 I/AndroidRuntime( 6171): Using default boot image
-11-15 23:54:10.058 I/AndroidRuntime( 6171): Leaving lock profiling enabled
-11-15 23:54:10.157 I/DeviceStatusMonitor( 1551): DeviceStatusMonitor.notifyIfNetworkChanged():179 notifyIfNetworkChanged: newState = NON_METERED, airplaneModeOn = false, notifyAnyway = false
-11-15 23:54:10.180 D/AndroidRuntime( 6171): Calling main entry com.android.commands.uiautomator.Launcher
-11-15 23:54:10.309 E/FrameTracker( 5007): force finish cuj, time out: J<IME_INSETS_ANIMATION::1@0@com.classroom.app.dev>
-11-15 23:54:10.548 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.phenotype.service.sync.PhenotypeConfigurator finished executing. cause:5 result: 1 elapsed_millis: 3496 uptime_millis: 3496 exec_start_elapsed_seconds: 104 [CONTEXT service_id=218 ]
-11-15 23:54:10.657 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.phenotype.service.sync.PhenotypeConfigurator started execution. cause:5 exec_start_elapsed_seconds: 108 [CONTEXT service_id=218 ]
-11-15 23:54:11.135 W/NetworkScheduler( 5620): The extras of the task (com.google.android.gms.ocr.service.ModelCleanUpTaskService:type_[4]) are not valid to be persisted so that the task is not persisted [CONTEXT service_id=218 ]
-11-15 23:54:11.135 W/NetworkScheduler( 5620): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
-11-15 23:54:11.135 W/NetworkScheduler( 5620): 	at awaz.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):10)
-11-15 23:54:11.135 W/NetworkScheduler( 5620): 	at byui.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):44)
-11-15 23:54:11.135 W/NetworkScheduler( 5620): 	at bytb.n(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
-11-15 23:54:11.135 W/NetworkScheduler( 5620): 	at bytb.u(:com.google.android.gms@231818047@23.18.18 (190800-535401451):20)
-11-15 23:54:11.135 W/NetworkScheduler( 5620): 	at bytb.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
-11-15 23:54:11.135 W/NetworkScheduler( 5620): 	at byot.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):9)
-11-15 23:54:11.135 W/NetworkScheduler( 5620): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
-11-15 23:54:11.135 W/NetworkScheduler( 5620): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
-11-15 23:54:11.135 W/NetworkScheduler( 5620): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
-11-15 23:54:11.135 W/NetworkScheduler( 5620): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
-11-15 23:54:11.135 W/NetworkScheduler( 5620): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
-11-15 23:54:11.135 W/NetworkScheduler( 5620): 	at java.lang.Thread.run(Thread.java:1012)
-11-15 23:54:11.135 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 108 [CONTEXT service_id=218 ]
-11-15 23:54:11.151 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:7 result: 1 elapsed_millis: 44 uptime_millis: 44 exec_start_elapsed_seconds: 108 [CONTEXT service_id=218 ]
-11-15 23:54:11.160 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.icing.proxy.IcingInternalCorporaUpdateService started execution. cause:5 exec_start_elapsed_seconds: 108 [CONTEXT service_id=218 ]
-11-15 23:54:11.163 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.icing.proxy.IcingInternalCorporaUpdateService finished executing. cause:5 result: 1 elapsed_millis: 6 uptime_millis: 6 exec_start_elapsed_seconds: 108 [CONTEXT service_id=218 ]
-11-15 23:54:11.237 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService started execution. cause:9 exec_start_elapsed_seconds: 108 [CONTEXT service_id=218 ]
-11-15 23:54:11.250 I/NetworkScheduler.Stats( 5620): Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:9 result: 1 elapsed_millis: 15 uptime_millis: 15 exec_start_elapsed_seconds: 108 [CONTEXT service_id=218 ]
-11-15 23:54:11.258 D/AndroidRuntime( 6171): Shutting down VM
+11-16 13:08:53.598 E/AndroidRuntime( 4914): 	at com.facebook.react.modules.core.ExceptionsManagerModule.reportException(ExceptionsManagerModule.kt:52)
+11-16 13:08:53.598 E/AndroidRuntime( 4914): 	at com.facebook.jni.NativeRunnable.run(Native Method)
+11-16 13:08:53.598 E/AndroidRuntime( 4914): 	at android.os.Handler.handleCallback(Handler.java:958)
+11-16 13:08:53.598 E/AndroidRuntime( 4914): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-16 13:08:53.598 E/AndroidRuntime( 4914): 	at com.facebook.react.bridge.queue.MessageQueueThreadHandler.dispatchMessage(MessageQueueThreadHandler.java:27)
+11-16 13:08:53.598 E/AndroidRuntime( 4914): 	at android.os.Looper.loopOnce(Looper.java:205)
+11-16 13:08:53.598 E/AndroidRuntime( 4914): 	at android.os.Looper.loop(Looper.java:294)
+11-16 13:08:53.598 E/AndroidRuntime( 4914): 	at com.facebook.react.bridge.queue.MessageQueueThreadImpl.lambda$startNewBackgroundThread$2(MessageQueueThreadImpl.java:217)
+11-16 13:08:53.598 E/AndroidRuntime( 4914): 	at com.facebook.react.bridge.queue.MessageQueueThreadImpl$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-16 13:08:53.598 E/AndroidRuntime( 4914): 	at java.lang.Thread.run(Thread.java:1012)
+11-16 13:08:53.623 W/ActivityTaskManager(  523):   Force finishing activity com.classroom.app.dev/com.classroom.app.MainActivity
+11-16 13:08:53.626 I/ReactNativeJNI( 4914): instanceHandle is null, event of type topDetached will be dropped
+11-16 13:08:53.801 I/ActivityManager(  523): Process com.classroom.app.dev (pid 4914) has died: prcp CRE 
+11-16 13:08:53.801 D/ConnectivityService(  523): releasing NetworkRequest [ REQUEST id=122, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10194 RequestorUid: 10194 RequestorPkg: com.classroom.app.dev UnderlyingNetworks: Null] ] (release request)
+11-16 13:08:53.803 I/ImeTracker(  523): com.classroom.app.dev:a6573761: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+11-16 13:08:53.803 I/ImeTracker(  523): com.classroom.app.dev:a6573761: onCancelled at PHASE_SERVER_SHOULD_HIDE
+11-16 13:08:54.009 I/WindowManager(  523): WIN DEATH: Window{6f7a71a u0 com.classroom.app.dev/com.classroom.app.MainActivity}
+11-16 13:08:54.009 W/InputManager-JNI(  523): Input channel object '6f7a71a com.classroom.app.dev/com.classroom.app.MainActivity (client)' was disposed without first being removed with the input manager!
+11-16 13:08:54.036 V/WindowManager(  523):     info={id=8 t=CLOSE f=0x10 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{fc74a62 Task{8012fef #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0xec0d86e sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{Remo
+11-16 13:08:54.058 I/ProviderInstaller( 5826): Installed default security provider GmsCore_OpenSSL
+11-16 13:08:54.204 W/WindowManager(  523): Failed to deliver inset control state change to w=Window{6f7a71a u0 com.classroom.app.dev/com.classroom.app.MainActivity EXITING}
+11-16 13:08:54.756 W/WindowManager(  523): Exception thrown during dispatchAppVisibility Window{6f7a71a u0 com.classroom.app.dev/com.classroom.app.MainActivity EXITING}
+11-16 13:08:55.657 D/ConnectivityService(  523): requestNetwork for uid/pid:10131/5631 activeRequest: null callbackRequest: 151 [NetworkRequest [ REQUEST id=152, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms Underl
+11-16 13:08:55.658 D/WifiNetworkFactory(  523): got request NetworkRequest [ REQUEST id=152, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ]
+11-16 13:08:55.658 D/UntrustedWifiNetworkFactory(  523): got request NetworkRequest [ REQUEST id=152, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ]
+11-16 13:08:55.658 D/OemPaidWifiNetworkFactory(  523): got request NetworkRequest [ REQUEST id=152, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ]
+11-16 13:08:55.658 D/MultiInternetWifiNetworkFactory(  523): got request NetworkRequest [ REQUEST id=152, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10131 RequestorUid: 10131 RequestorPkg: com.google.android.gms UnderlyingNetworks: Null] ]
+11-16 13:08:55.688 W/ctxmgr  ( 5631): [NetworkStateProducer] No state change for network connection context [CONTEXT service_id=47 ]
+11-16 13:08:58.414 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.phenotype.service.sync.PhenotypeConfigurator started execution. cause:9 exec_start_elapsed_seconds: 109 [CONTEXT service_id=218 ]
+11-16 13:08:58.418 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.icing.proxy.IcingInternalCorporaUpdateService started execution. cause:9 exec_start_elapsed_seconds: 109 [CONTEXT service_id=218 ]
+11-16 13:08:58.424 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.icing.proxy.IcingInternalCorporaUpdateService finished executing. cause:9 result: 1 elapsed_millis: 12 uptime_millis: 12 exec_start_elapsed_seconds: 109 [CONTEXT service_id=218 ]
+11-16 13:08:58.438 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.clearcut.uploader.QosUploaderService started execution. cause:5 exec_start_elapsed_seconds: 109 [CONTEXT service_id=218 ]
+11-16 13:08:58.446 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.clearcut.uploader.QosUploaderService finished executing. cause:5 result: 1 elapsed_millis: 12 uptime_millis: 12 exec_start_elapsed_seconds: 109 [CONTEXT service_id=218 ]
+11-16 13:08:58.585 I/AndroidRuntime( 4705): VM exiting with result code 0.
+11-16 13:08:59.015 D/NetworkStatsObservers(  523): Unregistering RequestInfo from pid/uid:523/1000(android) for DataUsageRequest [ requestId=8, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thresholdInBytes
+11-16 13:08:59.016 D/NetworkStatsObservers(  523): Registering observer for RequestInfo from pid/uid:523/1000(android) for DataUsageRequest [ requestId=9, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thres
+11-16 13:08:59.826 I/DeviceStatusMonitor( 1545): DeviceStatusMonitor.notifyIfNetworkChanged():179 notifyIfNetworkChanged: newState = NON_METERED, airplaneModeOn = false, notifyAnyway = false
+11-16 13:09:00.291 D/AndroidRuntime( 6065): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-16 13:09:00.295 I/AndroidRuntime( 6065): Using default boot image
+11-16 13:09:00.295 I/AndroidRuntime( 6065): Leaving lock profiling enabled
+11-16 13:09:00.415 D/AndroidRuntime( 6065): Calling main entry com.android.commands.uiautomator.Launcher
+11-16 13:09:01.525 D/AndroidRuntime( 6065): Shutting down VM
+11-16 13:09:01.614 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService started execution. cause:9 exec_start_elapsed_seconds: 112 [CONTEXT service_id=218 ]
+11-16 13:09:01.782 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:9 result: 1 elapsed_millis: 277 uptime_millis: 277 exec_start_elapsed_seconds: 112 [CONTEXT service_id=218 ]
+11-16 13:09:05.985 W/NetworkScheduler( 5631): The extras of the task (com.google.android.gms.ocr.service.ModelCleanUpTaskService:type_[4]) are not valid to be persisted so that the task is not persisted [CONTEXT service_id=218 ]
+11-16 13:09:05.985 W/NetworkScheduler( 5631): java.lang.IllegalArgumentException: Only the following extra parameter types are supported: Integer, Long, Double, String, Boolean, and nested Bundles with the same restrictions.
+11-16 13:09:05.985 W/NetworkScheduler( 5631): 	at awaz.e(:com.google.android.gms@231818047@23.18.18 (190800-535401451):10)
+11-16 13:09:05.985 W/NetworkScheduler( 5631): 	at byui.f(:com.google.android.gms@231818047@23.18.18 (190800-535401451):44)
+11-16 13:09:05.985 W/NetworkScheduler( 5631): 	at bytb.n(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
+11-16 13:09:05.985 W/NetworkScheduler( 5631): 	at bytb.u(:com.google.android.gms@231818047@23.18.18 (190800-535401451):20)
+11-16 13:09:05.985 W/NetworkScheduler( 5631): 	at bytb.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):3)
+11-16 13:09:05.985 W/NetworkScheduler( 5631): 	at byot.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):9)
+11-16 13:09:05.985 W/NetworkScheduler( 5631): 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+11-16 13:09:05.985 W/NetworkScheduler( 5631): 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+11-16 13:09:05.985 W/NetworkScheduler( 5631): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-16 13:09:05.985 W/NetworkScheduler( 5631): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-16 13:09:05.985 W/NetworkScheduler( 5631): 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+11-16 13:09:05.985 W/NetworkScheduler( 5631): 	at java.lang.Thread.run(Thread.java:1012)
+11-16 13:09:06.008 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService started execution. cause:7 exec_start_elapsed_seconds: 116 [CONTEXT service_id=218 ]
+11-16 13:09:06.178 W/NetworkScheduler( 5631): Immediate task was not started com.google.android.gms/.tapandpay.gcmtask.TapAndPayGcmTaskService{u=0 tag="hce.dynamic_aid_registration.oneoff" trigger=window{start=0s,end=1s,earliest=0s,latest=0s} requirements=[NET_ANY,PREFERRED_CHARGING] attributes=[] s
+11-16 13:09:06.199 W/NetworkScheduler( 5631): Running in whitelist mode. Ignoring task: com.google.android.gms/.tapandpay.gcmtask.TapAndPayGcmTaskService{u=0 tag="keyguard.check" trigger=window{period=3600s,flex=1200s,earliest=2399s,latest=3599s} requirements=[NET_CONNECTED,PREFERRED_CHARGING] attri
+11-16 13:09:06.426 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.pay.gcmtask.PayGcmTaskService finished executing. cause:7 result: 1 elapsed_millis: 423 uptime_millis: 423 exec_start_elapsed_seconds: 116 [CONTEXT service_id=218 ]
+11-16 13:09:06.495 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:06.577 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 107 uptime_millis: 107 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:06.677 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:06.685 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 3 elapsed_millis: 17 uptime_millis: 17 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:06.757 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:06.760 W/.gms.persistent( 5631): Accessing hidden method Landroid/net/ConnectivityManager;->isNetworkSupported(I)Z (max-target-p, reflection, denied)
+11-16 13:09:06.761 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 34 uptime_millis: 34 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:06.841 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:06.844 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 21 uptime_millis: 21 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:06.928 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.phenotype.service.sync.PhenotypeConfigurator finished executing. cause:9 result: 1 elapsed_millis: 8524 uptime_millis: 8524 exec_start_elapsed_seconds: 109 [CONTEXT service_id=218 ]
+11-16 13:09:06.944 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:06.946 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 24 uptime_millis: 24 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:07.052 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.phenotype.service.sync.PhenotypeConfigurator started execution. cause:5 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:07.063 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:07.185 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService finished executing. cause:5 result: 1 elapsed_millis: 167 uptime_millis: 167 exec_start_elapsed_seconds: 117 [CONTEXT service_id=218 ]
+11-16 13:09:07.307 W/JobService( 1712): onNetworkChanged() not implemented in com.google.android.apps.gsa.tasks.BackgroundTasksJobService. Must override in a subclass.
+11-16 13:09:07.308 W/JobService( 3181): onNetworkChanged() not implemented in com.android.voicemail.impl.scheduling.TaskSchedulerJobService. Must override in a subclass.
+11-16 13:09:07.435 I/NetworkScheduler.Stats( 5631): Task com.google.android.gms/com.google.android.gms.tapandpay.gcmtask.TapAndPayGcmTaskService started execution. cause:5 exec_start_elapsed_seconds: 118 [CONTEXT service_id=218 ]
 
 == Sign-in probe: Maestro's output
 Device: emulator-5554 (android), app: com.classroom.app.dev
@@ -1109,7 +915,7 @@ INSTRUMENTATION_STATUS: test=aLostKeyEmptiesTheStoreInsteadOfFailing
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 0.761
+Time: 1.499
 
 OK (8 tests)
 
@@ -1117,6 +923,10 @@ OK (8 tests)
 INSTRUMENTATION_CODE: -1
 
 == emulator.log (last 15 lines)
+INFO         |   androidboot.vbmeta.size=6656
+INFO         |   androidboot.veritymode=enforcing
+WARNING: cannnot unmap ptr 0x7a7a1a801000 as it is in the protected range from 0x7a791a800000 to 0x7a7a1aa00000
+pc_memory_init: above 4g size: 40000000
 INFO         | Monitoring duration of emulator setup.
 INFO         | Successfully initialized netsim WiFi
 INFO         | Activated packet streamer for bluetooth emulation
@@ -1126,12 +936,8 @@ INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-INFO         | Boot completed in 32858 ms
+INFO         | Boot completed in 33373 ms
 INFO         | Increasing screen off timeout, logcat buffer size to 2M.
-ERROR        | Failed to find ColorBuffer: 812
-ERROR        | Failed to bind to texture: invalid color buffer.
-ERROR        | Failed to find ColorBuffer: 861
-ERROR        | Failed to bind to texture: invalid color buffer.
 
 == avd.log (last 15 lines)
 Loading local repository...                                                     [=========                              ] 25% Loading local repository...       Auto-selecting single ABI x86_64
@@ -1150,74 +956,74 @@ Loading package information...                                                  
 ./install.log
 ./instrumented.log
 ./peer-setup.log
-./peer-setup/.maestro/tests/2026-11-15_235416/ai-(ensure-signed-in).json
-./peer-setup/.maestro/tests/2026-11-15_235416/ai-report-ensure-signed-in.html
-./peer-setup/.maestro/tests/2026-11-15_235416/commands-(ensure-signed-in.yaml).json
-./peer-setup/.maestro/tests/2026-11-15_235416/maestro.log
+./peer-setup/.maestro/tests/2026-11-16_130911/ai-(ensure-signed-in).json
+./peer-setup/.maestro/tests/2026-11-16_130911/ai-report-ensure-signed-in.html
+./peer-setup/.maestro/tests/2026-11-16_130911/commands-(ensure-signed-in.yaml).json
+./peer-setup/.maestro/tests/2026-11-16_130911/maestro.log
 ./probe-logcat.txt
 ./probe-run.log
 ./probe-screen.png
 ./probe-ui.txt
-./probe/sign-in/.maestro/tests/2026-11-15_235320/ai-(sign-in).json
-./probe/sign-in/.maestro/tests/2026-11-15_235320/ai-report-sign-in.html
-./probe/sign-in/.maestro/tests/2026-11-15_235320/commands-(01-sign-in.yaml).json
-./probe/sign-in/.maestro/tests/2026-11-15_235320/maestro.log
-./release-expired-session/expired-session/.maestro/tests/2026-11-16_000133/ai-(expired-session).json
-./release-expired-session/expired-session/.maestro/tests/2026-11-16_000133/ai-report-expired-session.html
-./release-expired-session/expired-session/.maestro/tests/2026-11-16_000133/commands-(16-expired-session.yaml).json
-./release-expired-session/expired-session/.maestro/tests/2026-11-16_000133/maestro.log
+./probe/sign-in/.maestro/tests/2026-11-16_130810/ai-(sign-in).json
+./probe/sign-in/.maestro/tests/2026-11-16_130810/ai-report-sign-in.html
+./probe/sign-in/.maestro/tests/2026-11-16_130810/commands-(01-sign-in.yaml).json
+./probe/sign-in/.maestro/tests/2026-11-16_130810/maestro.log
+./release-expired-session/expired-session/.maestro/tests/2026-11-16_131520/ai-(expired-session).json
+./release-expired-session/expired-session/.maestro/tests/2026-11-16_131520/ai-report-expired-session.html
+./release-expired-session/expired-session/.maestro/tests/2026-11-16_131520/commands-(16-expired-session.yaml).json
+./release-expired-session/expired-session/.maestro/tests/2026-11-16_131520/maestro.log
 ./release-expired-session/expired-session/after-failure.png
 ./release-expired-session/expired-session/after-failure.txt
-./release-small-screen/send-message/.maestro/tests/2026-11-16_000234/ai-(send-message).json
-./release-small-screen/send-message/.maestro/tests/2026-11-16_000234/ai-report-send-message.html
-./release-small-screen/send-message/.maestro/tests/2026-11-16_000234/commands-(03-send-message.yaml).json
-./release-small-screen/send-message/.maestro/tests/2026-11-16_000234/maestro.log
+./release-small-screen/send-message/.maestro/tests/2026-11-16_131624/ai-(send-message).json
+./release-small-screen/send-message/.maestro/tests/2026-11-16_131624/ai-report-send-message.html
+./release-small-screen/send-message/.maestro/tests/2026-11-16_131624/commands-(03-send-message.yaml).json
+./release-small-screen/send-message/.maestro/tests/2026-11-16_131624/maestro.log
 ./release-small-screen/send-message/after-failure.png
 ./release-small-screen/send-message/after-failure.txt
-./release-small-screen/sign-in/.maestro/tests/2026-11-16_000215/ai-(sign-in).json
-./release-small-screen/sign-in/.maestro/tests/2026-11-16_000215/ai-report-sign-in.html
-./release-small-screen/sign-in/.maestro/tests/2026-11-16_000215/commands-(01-sign-in.yaml).json
-./release-small-screen/sign-in/.maestro/tests/2026-11-16_000215/maestro.log
-./release-tablet-screen/send-message/.maestro/tests/2026-11-16_000333/ai-(send-message).json
-./release-tablet-screen/send-message/.maestro/tests/2026-11-16_000333/ai-report-send-message.html
-./release-tablet-screen/send-message/.maestro/tests/2026-11-16_000333/commands-(03-send-message.yaml).json
-./release-tablet-screen/send-message/.maestro/tests/2026-11-16_000333/maestro.log
+./release-small-screen/sign-in/.maestro/tests/2026-11-16_131552/ai-(sign-in).json
+./release-small-screen/sign-in/.maestro/tests/2026-11-16_131552/ai-report-sign-in.html
+./release-small-screen/sign-in/.maestro/tests/2026-11-16_131552/commands-(01-sign-in.yaml).json
+./release-small-screen/sign-in/.maestro/tests/2026-11-16_131552/maestro.log
+./release-small-screen/sign-in/after-failure.png
+./release-small-screen/sign-in/after-failure.txt
+./release-tablet-screen/send-message/.maestro/tests/2026-11-16_131727/ai-(send-message).json
+./release-tablet-screen/send-message/.maestro/tests/2026-11-16_131727/ai-report-send-message.html
+./release-tablet-screen/send-message/.maestro/tests/2026-11-16_131727/commands-(03-send-message.yaml).json
+./release-tablet-screen/send-message/.maestro/tests/2026-11-16_131727/maestro.log
 ./release-tablet-screen/send-message/after-failure.png
 ./release-tablet-screen/send-message/after-failure.txt
-./release-tablet-screen/sign-in/.maestro/tests/2026-11-16_000315/ai-(sign-in).json
-./release-tablet-screen/sign-in/.maestro/tests/2026-11-16_000315/ai-report-sign-in.html
-./release-tablet-screen/sign-in/.maestro/tests/2026-11-16_000315/commands-(01-sign-in.yaml).json
-./release-tablet-screen/sign-in/.maestro/tests/2026-11-16_000315/maestro.log
-./release/background-resume/.maestro/tests/2026-11-16_000012/ai-(background-resume).json
-./release/background-resume/.maestro/tests/2026-11-16_000012/ai-report-background-resume.html
-./release/background-resume/.maestro/tests/2026-11-16_000012/commands-(14-background-resume.yaml).json
-./release/background-resume/.maestro/tests/2026-11-16_000012/maestro.log
+./release-tablet-screen/sign-in/.maestro/tests/2026-11-16_131655/ai-(sign-in).json
+./release-tablet-screen/sign-in/.maestro/tests/2026-11-16_131655/ai-report-sign-in.html
+./release-tablet-screen/sign-in/.maestro/tests/2026-11-16_131655/commands-(01-sign-in.yaml).json
+./release-tablet-screen/sign-in/.maestro/tests/2026-11-16_131655/maestro.log
+./release-tablet-screen/sign-in/after-failure.png
+./release-tablet-screen/sign-in/after-failure.txt
+./release/background-resume/.maestro/tests/2026-11-16_131417/ai-(background-resume).json
+./release/background-resume/.maestro/tests/2026-11-16_131417/ai-report-background-resume.html
+./release/background-resume/.maestro/tests/2026-11-16_131417/commands-(14-background-resume.yaml).json
+./release/background-resume/.maestro/tests/2026-11-16_131417/maestro.log
 ./release/background-resume/after-failure.png
 ./release/background-resume/after-failure.txt
-./release/home/.maestro/tests/2026-11-15_235654/ai-(home).json
-./release/home/.maestro/tests/2026-11-15_235654/ai-report-home.html
-./release/home/.maestro/tests/2026-11-15_235654/commands-(09-home.yaml).json
-./release/home/.maestro/tests/2026-11-15_235654/maestro.log
-./release/media/.maestro/tests/2026-11-15_235716/ai-(media).json
-./release/media/.maestro/tests/2026-11-15_235716/ai-report-media.html
-./release/media/.maestro/tests/2026-11-15_235716/commands-(10-media.yaml).json
-./release/media/.maestro/tests/2026-11-15_235716/maestro.log
-./release/microphone-permission/.maestro/tests/2026-11-16_000052/ai-(microphone-permission).json
-./release/microphone-permission/.maestro/tests/2026-11-16_000052/ai-report-microphone-permission.html
-./release/microphone-permission/.maestro/tests/2026-11-16_000052/commands-(15-microphone-permission.yaml).json
-./release/microphone-permission/.maestro/tests/2026-11-16_000052/maestro.log
+./release/home/.maestro/tests/2026-11-16_131141/ai-(home).json
+./release/home/.maestro/tests/2026-11-16_131141/ai-report-home.html
+./release/home/.maestro/tests/2026-11-16_131141/commands-(09-home.yaml).json
+./release/home/.maestro/tests/2026-11-16_131141/maestro.log
+./release/home/after-failure.png
+./release/home/after-failure.txt
+./release/media/.maestro/tests/2026-11-16_131212/ai-(media).json
+./release/media/.maestro/tests/2026-11-16_131212/ai-report-media.html
+./release/media/.maestro/tests/2026-11-16_131212/commands-(10-media.yaml).json
+./release/media/.maestro/tests/2026-11-16_131212/maestro.log
+./release/media/after-failure.png
+./release/media/after-failure.txt
+./release/microphone-permission/.maestro/tests/2026-11-16_131448/ai-(microphone-permission).json
+./release/microphone-permission/.maestro/tests/2026-11-16_131448/ai-report-microphone-permission.html
+./release/microphone-permission/.maestro/tests/2026-11-16_131448/commands-(15-microphone-permission.yaml).json
+./release/microphone-permission/.maestro/tests/2026-11-16_131448/maestro.log
 ./release/microphone-permission/after-failure.png
 ./release/microphone-permission/after-failure.txt
-./release/offline-changes/.maestro/tests/2026-11-15_235851/ai-(offline-changes).json
-./release/offline-changes/.maestro/tests/2026-11-15_235851/ai-report-offline-changes.html
-./release/offline-changes/.maestro/tests/2026-11-15_235851/commands-(12-offline-changes.yaml).json
-./release/offline-changes/.maestro/tests/2026-11-15_235851/maestro.log
+./release/offline-changes/.maestro/tests/2026-11-16_131314/ai-(offline-changes).json
+./release/offline-changes/.maestro/tests/2026-11-16_131314/ai-report-offline-changes.html
+./release/offline-changes/.maestro/tests/2026-11-16_131314/commands-(12-offline-changes.yaml).json
+./release/offline-changes/.maestro/tests/2026-11-16_131314/maestro.log
 ./release/offline-changes/after-failure.png
-./release/offline-changes/after-failure.txt
-./release/offline-file/.maestro/tests/2026-11-15_235932/ai-(offline-file).json
-./release/offline-file/.maestro/tests/2026-11-15_235932/ai-report-offline-file.html
-./release/offline-file/.maestro/tests/2026-11-15_235932/commands-(13-offline-file.yaml).json
-./release/offline-file/.maestro/tests/2026-11-15_235932/maestro.log
-./release/offline-file/after-failure.png
-./release/offline-file/after-failure.txt
-./release/offline-message/.maestro/tests/2026-11-15_235810/ai-(offline-message).json
