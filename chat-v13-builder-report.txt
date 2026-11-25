@@ -1,0 +1,2372 @@
+Chat v13 · the builder Codespace's tools, and the app code for C5's app half and the data saver
+2026-11-25T22:06:11Z
+
+## 1. The builder repository
+  /workspaces/sfuclass-android-builder: branch main, HEAD ea9c3b2 2026-11-17 8th commit
+  changes not committed:
+    ?? chat-v13-builder-report.txt
+    ?? collect-chat-v13-builder.sh
+  files in git: .devcontainer/devcontainer.json .github/workflows/device-tests.yml README.md android-emulator.sh build-apk.sh build-apk.sh.before-20261116-122456 builder-device-tests-install.sh ci/device-tests-run.sh device-tests-diagnose.sh device-tests-diagnose.txt device-tests.sh phone-test.sh 
+  gh: gh version 2.104.0 (2026-11-12); signed in: yes
+
+## 2. The last build and the last device-tests run
+  builds logged: 7; the last: /workspaces/apk-build-logs/rustup.log
+  device-tests runs logged: 39; the last: /workspaces/device-tests-logs/20261116-231835
+  /workspaces/device-tests-report.txt, the end:
+    Classroom device tests (V12-22) — 20261116-231835
+    APKs from build-apk.sh: 2026-11-16 23:14
+    Builder repository: Goldenboypy/sfuclass-android-builder (public).
+    Main Codespace: opulent-tribble-xr969v7jj7xjhvx6q
+    Main Codespace ports: 1025:private 4000:private 4100:private 4317:private 4318:private 5173:private 5432:private 6379:private 8025:private 9000:private 9001:private 13133:private 
+    Test data: E2E_EMAIL E2E_PASSWORD E2E_PEER E2E_PEER_EMAIL set as Actions secrets of Goldenboypy/sfuclass-android-builder (values not shown); flows needing the others are skipped.
+    Public for this run: 4000 5173 (put back afterwards: 4000:private 5173:private).
+    Server: https://opulent-tribble-xr969v7jj7xjhvx6q-4000.app.github.dev answers /healthz.
+    
+    The server at https://opulent-tribble-xr969v7jj7xjhvx6q-4000.app.github.dev has no development gateway for phones.
+    In the main Codespace: run phone-gateway-install.sh, then restart the server (Ctrl+C in its
+    terminal, then start it again). Check there:  curl -s http://localhost:4000/__phone-gateway
+    
+    STOPPED: the server lacks the gateway (/s3 and /socket.io on the API's port).
+    Report: /workspaces/device-tests-report.txt
+
+## 3. The app's code here (/workspaces/classroom-app)
+  the newest file: 2026-11-17 18:49 /workspaces/classroom-app/apps/mobile/android/.gradle/8.10.2/fileHashes/fileHashes.lock
+  packages/core-client/src/network/dataSaver.ts: not yet (brought over before it existed)
+  packages/core-client/src/socket/binaryCodec.ts: not yet (brought over before it existed)
+  apps/web/e2e/chat-data-saver.spec.ts: not yet (brought over before it existed)
+  APKs: 2026-11-17 app-development-release.apk; 2026-11-17 app-development-debug.apk; 
+
+## 4. The main Codespace, over gh codespace ssh
+  Codespaces of your account: sfuclass-android-builder (Available)
+  the main Codespace (sfuclass_07) was not found: 
+
+######## The builder's tools
+----- BEGIN /workspaces/sfuclass-android-builder/build-apk.sh (289 lines, sha256 …)
+#!/usr/bin/env bash
+# …
+# build-apk.sh — the Classroom Android builder (Classroom Platform v12.1)
+#
+# Runs in the second Codespace ("sfuclass-android-builder": a slim Ubuntu
+# with Node.js 22 and JDK 17, 4-core, 32 GB). It builds the Android app from
+# the current state of the main Codespace, without anything being pushed:
+#
+#   1. takes the main Codespace's working tree (committed and uncommitted
+#      files, without what git ignores) through GitHub's Codespaces connection
+#      (one gh codespace ssh session; the data travels inside it, base64),
+#      plus only the two key-transparency public keys from apps/web/.env.local
+#   2. installs the dependencies, sets up the Android SDK (once), compiles the
+#      end-to-end encryption library (packages/mls-core, Rust) for Android
+#      (the Rust toolchain is installed once; the result is kept and reused
+#      while mls-core does not change) and builds with Gradle: the shared
+#      module's tests, the app's unit tests, the development debug APK and the
+#      development release APK for a phone (JavaScript inside, signed with this
+#      Codespace's debug key); both APKs are checked to contain the library
+#   3. copies both APKs and the report back into the main Codespace:
+#      /workspaces/sfuclass_07/android-apk/ (ignored by git)
+#
+# The APKs talk to the main Codespace's server (its forwarded ports 4000 and
+# 5173). The app's code stays only in /workspaces/classroom-app here, outside
+# this repository: never commit or push from there.
+#
+# Usage (in the builder Codespace's terminal):
+#   bash build-apk.sh                     the main Codespace of Goldenboypy/sfuclass_07
+#   bash build-apk.sh <codespace-name>    a particular one (gh codespace list)
+#
+# Once per builder Codespace, the GitHub CLI needs access to your Codespaces:
+#   env -u GITHUB_TOKEN gh auth login -h github.com -s codespace -w
+# …
+set -Eeuo pipefail
+export LC_ALL=C
+
+case "${1:-}" in
+  -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+esac
+
+MAIN_REPO="${MAIN_REPO:-Goldenboypy/sfuclass_07}"
+MAIN_PATH="${MAIN_PATH:-/workspaces/sfuclass_07}"
+APP_DIR="/workspaces/classroom-app"
+LOGDIR="/workspaces/apk-build-logs"
+REPORT="/workspaces/apk-build-report.txt"
+mkdir -p "$LOGDIR"
+: > "$REPORT"
+
+# Codespaces put a repository-scoped token into GITHUB_TOKEN; the Codespaces
+# commands need the login made above instead.
+GH=(env -u GITHUB_TOKEN -u GH_TOKEN gh)
+SECRETS=…}|sk_(live|test)_[0-9A-Za-z]+|PRIVATE KEY|xox[abprs]-[0-9A-Za-z-]+|ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}|gho_[0-9A-Za-z]{20,}|VITE_KT_'
+note() { printf '%s\n' "$*" | tee -a "$REPORT"; }
+quote_log() { grep -Ev "$SECRETS" | cut -c1-400 | sed 's/^/  | /' | tee -a "$REPORT" || true; }
+stop() { note ""; note "STOPPED: $*"; note "Report: $REPORT — send it."; exit 1; }
+free_gb() { df -Pk /workspaces | awk 'NR==2 { printf "%.1f", int($4 / 104857.6) / 10 }'; }
+TMP="$(mktemp -d)"
+trap 'rm -rf -- "${TMP:?}"' EXIT
+
+note "Classroom Android builder — $(date +%Y%m%d-%H%M%S)"
+note "Builder Codespace: ${CODESPACE_NAME:-unknown}, free on /workspaces: $(free_gb) GB"
+
+# …
+# Tools and access
+# …
+command -v node >/dev/null 2>&1 || stop "Node.js is missing: this Codespace was not created from the builder's .devcontainer/devcontainer.json."
+command -v gh >/dev/null 2>&1 || stop "The GitHub CLI is missing: this Codespace was not created from the builder's .devcontainer/devcontainer.json."
+[ -n "${JAVA_HOME:-}" ] && "$JAVA_HOME/bin/java" -version 2>&1 | grep -q 'version "17' || stop "JDK 17 is missing (JAVA_HOME): this Codespace was not created from the builder's .devcontainer/devcontainer.json."
+
+if ! "${GH[@]}" codespace list --limit 1 >/dev/null 2>&1; then
+  note ""
+  note "The GitHub CLI has no access to your Codespaces yet. Once, in this terminal:"
+  note "  env -u GITHUB_TOKEN gh auth login -h github.com -s codespace -w"
+  note "(it shows a code; open https://github.com/login/device, enter it, allow). Then: bash build-apk.sh"
+  exit 1
+fi
+
+# …
+# The main Codespace
+# …
+MAIN="${1:-}"
+if [ -z "$MAIN" ]; then
+  mapfile -t found < <("${GH[@]}" codespace list --repo "$MAIN_REPO" --json name --jq '.[].name' 2>/dev/null | grep -v "^${CODESPACE_NAME:-none}$" || true)
+  case "${#found[@]}" in
+    0) stop "No Codespace of $MAIN_REPO found (gh codespace list --repo $MAIN_REPO)." ;;
+    1) MAIN="${found[0]}" ;;
+    *) note "Several Codespaces of $MAIN_REPO:"; printf '  %s\n' "${found[@]}" | tee -a "$REPORT"
+       stop "name the one to build from: bash build-apk.sh <codespace-name>" ;;
+  esac
+fi
+note "Main Codespace: $MAIN (it starts if it was stopped)"
+
+# …
+# 1. The working tree of the main Codespace
+# …
+echo "Packing and fetching the main Codespace's working tree ..."
+# One session does everything: separate sessions (gh codespace cp) do not see each other's files.
+# The remote side prints a few facts, then the packed tree and the two keys in base64, between markers.
+"${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" >"$TMP/remote.txt" 2>"$LOGDIR/remote.log" <<'REMOTE' || { tail -n 20 "$LOGDIR/remote.log" | quote_log; stop "the main Codespace could not be reached over gh codespace ssh."; }
+set -euo pipefail
+cd "$1"
+# What earlier versions of this script may have left behind.
+rm -rf /workspaces/.classroom-transfer /tmp/classroom-src.tgz /tmp/classroom-kt.env
+# The folder the APKs come back to ignores itself, so it is never packed or committed.
+mkdir -p android-apk && printf '*\n' > android-apk/.gitignore
+umask 077
+work="$(mktemp -d)"
+trap 'rm -rf -- "$work"' EXIT
+git ls-files -co --exclude-standard -z | tar --null --ignore-failed-read -T - -czf "$work/src.tgz" 2>/dev/null
+{ grep -E '^VITE_KT_(ROOT|VRF)_PUBLIC_KEY=… apps/web/.env.local 2>/dev/null || true; } > "$work/kt.env"
+printf 'commit=%s\n' "$(git rev-parse --short HEAD)"
+printf 'subject=%s\n' "$(git log -1 --format=%s | tr -d '\n' | cut -c1-120)"
+printf 'uncommitted=%s\n' "$(git status --porcelain | wc -l | tr -d ' ')"
+printf 'size=%s\n' "$(du -h "$work/src.tgz" | cut -f1)"
+printf 'sha=%s\n' "$(sha256sum "$work/src.tgz" | cut -d' ' -f1)"
+echo '--SRC--'; base64 -w 76 "$work/src.tgz"
+echo '--KT--'; base64 -w 76 "$work/kt.env"
+echo '--END--'
+REMOTE
+tr -d '\r' < "$TMP/remote.txt" > "$TMP/remote.clean"
+commit="$(sed -n 's/^commit=//p' "$TMP/remote.clean")"
+[ -n "$commit" ] && grep -qx -- '--END--' "$TMP/remote.clean" || stop "the main Codespace did not answer as expected (see $LOGDIR/remote.log)."
+note "Source: commit $commit — $(sed -n 's/^subject=//p' "$TMP/remote.clean"); $(sed -n 's/^uncommitted=//p' "$TMP/remote.clean") uncommitted change(s) included; packed $(sed -n 's/^size=//p' "$TMP/remote.clean")"
+want_sha="$(sed -n 's/^sha=//p' "$TMP/remote.clean")"
+sed -n '/^--SRC--$/,/^--KT--$/p' "$TMP/remote.clean" | sed '1d;$d' | base64 -d > "$TMP/classroom-src.tgz"
+sed -n '/^--KT--$/,/^--END--$/p' "$TMP/remote.clean" | sed '1d;$d' | base64 -d > "$TMP/classroom-kt.env"
+rm -f "$TMP/remote.txt" "$TMP/remote.clean"
+[ "$(sha256sum "$TMP/classroom-src.tgz" | cut -d' ' -f1)" = "$want_sha" ] || stop "the packed tree arrived damaged (checksum differs); run it again."
+rm -rf -- "${APP_DIR:?}"
+mkdir -p "$APP_DIR"
+tar -xzf "$TMP/classroom-src.tgz" -C "$APP_DIR"
+if [ -s "$TMP/classroom-kt.env" ]; then
+  # The key-transparency public keys, read by app/build.gradle; values are never printed.
+  ( umask 077; cat "$TMP/classroom-kt.env" >> "$APP_DIR/apps/web/.env.local" )
+  note "Key-transparency keys: taken from the main Codespace ($(grep -c . "$TMP/classroom-kt.env") of 2)."
+else
+  note "Key-transparency keys: none in the main Codespace's apps/web/.env.local; the APKs build without them."
+fi
+cd "$APP_DIR"
+[ -d apps/mobile/android ] || stop "the packed tree has no apps/mobile/android."
+
+# …
+# 2. Dependencies, Android SDK, Gradle
+# …
+echo "npm install ..."
+if ! { npm ci --no-audit --no-fund --ignore-scripts && npm run postinstall -w @classroom/mobile; } >"$LOGDIR/npm.log" 2>&1; then
+  tail -n 25 "$LOGDIR/npm.log" | quote_log
+  stop "npm install failed (see $LOGDIR/npm.log)."
+fi
+note "npm install: done."
+
+echo "Android SDK (downloads about 3 GB the first time) ..."
+if ! bash .devcontainer/mobile/scripts/post-create.sh --no-install >"$LOGDIR/android-setup.log" 2>&1; then
+  tail -n 20 "$LOGDIR/android-setup.log" | quote_log
+  stop "the Android SDK setup did not finish (see $LOGDIR/android-setup.log)."
+fi
+ENV_FILE="${CLASSROOM_ANDROID_DIR:-/workspaces/.classroom-android}/env.sh"
+[ -f "$ENV_FILE" ] || stop "the SDK setup wrote no $ENV_FILE."
+set +u
+# shellcheck disable=SC1090
+. "$ENV_FILE"
+set -u
+note "Android SDK: $ANDROID_HOME — free now: $(free_gb) GB"
+
+# The end-to-end encryption library: packages/mls-core (Rust) built for Android by the mls-native
+# module's own script (uniffi-bindgen-react-native, cargo-ndk). Without it the app still builds, but
+# end-to-end encryption stays off ("not available … in this app build"), so it is required here.
+MLS_MODULE="apps/mobile/modules/mls-native"
+[ -d packages/mls-core ] || stop "packages/mls-core is missing in the main Codespace's tree: the encryption library cannot be built."
+TOOLS_DIR="${CLASSROOM_ANDROID_DIR:-/workspaces/.classroom-android}"
+export RUSTUP_HOME="$TOOLS_DIR/rustup" CARGO_HOME="$TOOLS_DIR/cargo"
+export CARGO_TARGET_DIR="$TOOLS_DIR/cargo-target"
+export PATH="$CARGO_HOME/bin:$PATH"
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "Rust toolchain (once, about 1–2 GB) ..."
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --no-modify-path >"$LOGDIR/rustup.log" 2>&1 \
+    || { tail -n 15 "$LOGDIR/rustup.log" | quote_log; stop "the Rust toolchain could not be installed (see $LOGDIR/rustup.log)."; }
+fi
+# The library is rebuilt only when mls-core or the module's build inputs change.
+MLS_KEY=… { find packages/mls-core "$MLS_MODULE" -type f \
+    ! -path '*/target/*' ! -path '*/jniLibs/*' ! -path '*/node_modules/*' ! -path '*/android/build/*' ! -path '*/.cxx/*' -print0 \
+    | sort -z | xargs -0 sha256sum; rustc --version 2>/dev/null; } | sha256sum | cut -c1-16)"
+MLS_CACHE="$TOOLS_DIR/mls-native-cache/$MLS_KEY.tgz"
+if [ -f "$MLS_CACHE" ]; then
+  tar -xzf "$MLS_CACHE" -C "$MLS_MODULE"
+  note "Encryption library: reused (mls-core unchanged since the last build)."
+else
+  echo "Encryption library: building packages/mls-core for Android (the first time 15–30 minutes) ..."
+  NDK_DIR="$(ls -1d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -n 1)"
+  [ -n "$NDK_DIR" ] || stop "no Android NDK in $ANDROID_HOME/ndk (the SDK setup installs it)."
+  if ! (cd apps/mobile && ANDROID_NDK_HOME="$NDK_DIR" npm run build:native:android) >"$LOGDIR/mls-native.log" 2>&1; then
+    { grep -E '^error|error\[|error:|failed' "$LOGDIR/mls-native.log" | head -n 30; tail -n 15 "$LOGDIR/mls-native.log"; } | quote_log
+    stop "the encryption library could not be built (see $LOGDIR/mls-native.log)."
+  fi
+  mkdir -p "$(dirname "$MLS_CACHE")"
+  # Keep the built library and the bindings generated with it; old entries go.
+  find "$(dirname "$MLS_CACHE")" -name '*.tgz' -mtime +14 -delete 2>/dev/null || true
+  tar -czf "$MLS_CACHE" -C "$MLS_MODULE" android/src/main/jniLibs cpp src
+  note "Encryption library: built ($(du -sh "$MLS_MODULE/android/src/main/jniLibs" | cut -f1))."
+fi
+for abi in arm64-v8a x86_64; do
+  [ -f "$MLS_MODULE/android/src/main/jniLibs/$abi/libmls_core_native.a" ] || stop "the encryption library for $abi is missing after the build (see $LOGDIR/mls-native.log)."
+done
+
+# The app sends files to <API>/s3 and its live connection to <API>/socket.io, which the main
+# repository's server carries in development since phone-gateway-install.sh. An older tree would
+# build an app that needs the web dev server and a second port.
+grep -q 'apiOrigin' apps/mobile/src/config.ts 2>/dev/null \
+  || stop "the main Codespace's code is older than the one-address change: run phone-gateway-install.sh there, then this again."
+
+# The APKs talk to the main Codespace's forwarded ports, not to this builder's.
+DOMAIN="${…:-app.github.dev}"
+export API_URL="${API_URL:-https://${MAIN}-4000.${DOMAIN}}"
+export WEB_URL="${WEB_URL:-https://${MAIN}-5173.${DOMAIN}}"
+note "Server in the APKs: $API_URL (web: $WEB_URL)"
+
+gradle() {
+  local name="$1" log="$LOGDIR/$2"; shift 2
+  echo "Gradle: $name (the first run downloads Gradle and the libraries; 20–30 minutes) ..."
+  if ! (cd apps/mobile/android && ./gradlew --no-daemon "$@") >"$log" 2>&1; then
+    note ""
+    note "FAILED: $name. What Gradle reported:"
+    # The compiler's and the tools' errors (e: …, error: …), not the list of tasks.
+    { grep -E '^e: |error:|What went wrong|^> (A failure|Could not|Failed)|^\* What' "$log" | grep -v '^> Task ' | head -n 60; } | quote_log
+    note "Last lines:"
+    tail -n 15 "$log" | quote_log
+    stop "the Android build failed (log: $log)."
+  fi
+}
+gradle "shared tests, app unit tests, debug APK" gradle-debug.log :shared:jvmTest :app:testDevelopmentDebugUnitTest :app:assembleDevelopmentDebug
+gradle "release APK for a phone" gradle-release.log -Pclassroom.debugSignedRelease=true :app:assembleDevelopmentRelease
+
+count() {
+  if ls "$1"/*.xml >/dev/null 2>&1; then
+    awk -F'"' '/<testsuite / { for (i = 1; i < NF; i++) { if ($i ~ / tests=$/) t += $(i + 1); if ($i ~ / failures=$/) f += $(i + 1); if ($i ~ / errors=$/) e += $(i + 1) } } END { printf "%d tests, %d failed", t, f + e }' "$1"/*.xml
+  else
+    printf "not run"
+  fi
+}
+note ""
+note "Gradle: passed"
+note "  shared Kotlin Multiplatform tests: $(count apps/mobile/shared/build/test-results/jvmTest)"
+note "  app unit tests: $(count apps/mobile/android/app/build/test-results/testDevelopmentDebugUnitTest)"
+# End-to-end encryption is in the app only if the module's native library is packed into the APK.
+apk_files() { if command -v unzip >/dev/null 2>&1; then unzip -Z1 "$1"; else "$JAVA_HOME/bin/jar" tf "$1"; fi; }
+for apk in apps/mobile/android/app/build/outputs/apk/development/*/*.apk; do
+  apk_files "$apk" > "$TMP/apk-files.txt" 2>/dev/null
+  for abi in arm64-v8a x86_64; do
+    grep -qx "lib/$abi/libclassroom-mls-native.so" "$TMP/apk-files.txt" \
+      || stop "$(basename "$apk") has no lib/$abi/libclassroom-mls-native.so: end-to-end encryption would be off in it."
+  done
+done
+note "  end-to-end encryption library: in both APKs (arm64-v8a, x86_64)"
+
+# …
+# 3. Back into the main Codespace
+# …
+mapfile -t apks < <(ls apps/mobile/android/app/build/outputs/apk/development/*/*.apk)
+for apk in "${apks[@]}"; do note "  $(basename "$apk")  $(du -h "$apk" | cut -f1)"; done
+note ""
+note "Free here now: $(free_gb) GB"
+note "Done. The APKs and this report are in the main Codespace: $MAIN_PATH/android-apk/"
+note "To try app-development-release.apk on your own emulator or phone (Android 7 or newer):"
+note "  1. Here in the builder:  bash phone-test.sh"
+note "     It opens the main Codespace's server for the app, checks it, and closes it again when you"
+note "     press Enter."
+note "  2. In the main Codespace's Explorer: android-apk → app-development-release.apk → right click →"
+note "     Download. Emulator: drag the file onto its window. Phone: open the file (allow installing"
+note "     from this source once)."
+# One session again: the commands come first on its input, then the APKs and this report as a
+# base64 tar, which the main Codespace unpacks into android-apk/ and lists back.
+echo "Copying the APKs and the report into the main Codespace ..."
+{
+  printf '%s\n' 'set -euo pipefail' \
+    'mkdir -p "$1/android-apk" && printf "*\n" > "$1/android-apk/.gitignore"' \
+    'base64 -d | tar -xzf - -C "$1/android-apk"; ls -1 "$1/android-apk"; exit 0'
+  tar -czf - -C "$(dirname "$REPORT")" "$(basename "$REPORT")" \
+    $(for apk in "${apks[@]}"; do printf -- '-C %s %s ' "$PWD/$(dirname "$apk")" "$(basename "$apk")"; done) | base64 -w 76
+} | "${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" >"$TMP/back.txt" 2>>"$LOGDIR/remote.log" || true
+arrived=yes
+for f in "$(basename "$REPORT")" "${apks[@]##*/}"; do
+  tr -d '\r' < "$TMP/back.txt" | grep -qx -- "$f" || arrived=no
+done
+if [ "$arrived" != yes ]; then
+  tail -n 10 "$LOGDIR/remote.log" | quote_log
+  echo "Copying back failed (see $LOGDIR/remote.log); the APKs are here: $APP_DIR/apps/mobile/android/app/build/outputs/apk/development/" | tee -a "$REPORT"
+  exit 1
+fi
+echo "Copied to the main Codespace: $MAIN_PATH/android-apk/ ($(tr -d '\r' < "$TMP/back.txt" | grep -c .) files there)"
+----- END /workspaces/sfuclass-android-builder/build-apk.sh
+----- BEGIN /workspaces/sfuclass-android-builder/device-tests.sh (399 lines, sha256 …)
+#!/usr/bin/env bash
+# …
+# device-tests.sh — Android device tests on a GitHub runner (Classroom Platform
+# v12.1 · V12-22)
+#
+# Codespaces have no hardware virtualisation, so the emulator runs on a GitHub
+# Actions runner of this repository (.github/workflows/device-tests.yml with
+# ci/device-tests-run.sh). Run after bash build-apk.sh; this script:
+#
+#   1. builds the two extra APKs the tests need in /workspaces/classroom-app:
+#      the debug build's instrumented tests and the preview build (a second
+#      installation for the expired-session flow)
+#   2. reads the test data from the main Codespace's apps/mobile/e2e/.env and
+#      sets it as this repository's Actions secrets (values never shown)
+#   3. packs the APKs and the Maestro flows, encrypts them with a new random
+#      key (a one-run secret) and uploads them as a release asset — so even in
+#      a public repository nobody else can read them; the release and the key
+#      are deleted after the run
+#   4. makes sure the main Codespace's server answers (--open-ports makes ports
+#      4000 and 5173 public for the run and puts them back afterwards), starts
+#      the workflow, follows it, and keeps the main Codespace awake meanwhile
+#   5. brings the report back: /workspaces/device-tests-report.txt here, and
+#      with the screenshots of failed flows into the main Codespace:
+#      android-apk/device-tests-<time>/
+#
+# Usage (in the builder Codespace's terminal):
+#   bash device-tests.sh --open-ports              every cell, Android 14 (API 34)
+#   bash device-tests.sh --open-ports --api 29     another Android version (another matrix cell)
+#   bash device-tests.sh --open-ports --only offline-message   one flow on the release build
+#   bash device-tests.sh --open-ports <codespace-name>         a particular main Codespace
+#
+# Needs: the workflow and ci/ pushed to this repository (bash builder-device-tests-install.sh
+# does that), and the GitHub CLI login of build-apk.sh.
+# …
+set -Euo pipefail
+export LC_ALL=C
+
+API=34
+ONLY=""
+OPEN_PORTS=0
+MAIN=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --api) API="${2:-}"; shift 2 ;;
+    --only) ONLY="${2:-}"; shift 2 ;;
+    --open-ports) OPEN_PORTS=1; shift ;;
+    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
+    -*) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
+    *) MAIN="$1"; shift ;;
+  esac
+done
+case "$API" in ''|*[!0-9]*) echo "--api takes a number, for example 34." >&2; exit 2 ;; esac
+[ "$API" -ge 24 ] || { echo "The app needs Android 7 (API 24) or newer." >&2; exit 2; }
+case "$ONLY" in *[!a-z-]*) echo "--only takes a flow name such as offline-message." >&2; exit 2 ;; esac
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MAIN_REPO="${MAIN_REPO:-Goldenboypy/sfuclass_07}"
+MAIN_PATH="${MAIN_PATH:-/workspaces/sfuclass_07}"
+APP_DIR="/workspaces/classroom-app"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+LOGDIR="/workspaces/device-tests-logs/$STAMP"
+REPORT="/workspaces/device-tests-report.txt"
+mkdir -p "$LOGDIR"
+: > "$REPORT"
+
+GH=(env -u GITHUB_TOKEN -u GH_TOKEN gh)
+note() { printf '%s\n' "$*" | tee -a "$REPORT"; }
+stop() { note ""; note "STOPPED: $*"; note "Report: $REPORT"; exit 1; }
+TMP="$(mktemp -d)"
+( umask 077; : > "$TMP/.keep" )
+PORTS_TO_RESTORE=()
+TAG=""
+RUN_ID=""
+KEEPALIVE_PID=""
+REPO=""
+
+cleanup() {
+  [ -n "$KEEPALIVE_PID" ] && kill "$KEEPALIVE_PID" 2>/dev/null
+  if [ -n "$RUN_ID" ]; then
+    state="$("${GH[@]}" run view "$RUN_ID" -R "$REPO" --json status --jq .status 2>/dev/null || true)"
+    if [ -n "$state" ] && [ "$state" != completed ]; then
+      "${GH[@]}" run cancel "$RUN_ID" -R "$REPO" >/dev/null 2>&1 && echo "The workflow run was cancelled."
+    fi
+  fi
+  if [ -n "$TAG" ]; then
+    "${GH[@]}" release delete "$TAG" -R "$REPO" --cleanup-tag -y >/dev/null 2>&1 || echo "Could not delete the release $TAG (delete it under Releases)."
+    "${GH[@]}" secret delete DEVICE_TESTS_KEY -R "$REPO" >/dev/null 2>&1 || true
+  fi
+  if [ "${#PORTS_TO_RESTORE[@]}" -gt 0 ]; then
+    if "${GH[@]}" codespace ports visibility "${PORTS_TO_RESTORE[@]}" -c "$MAIN" >/dev/null 2>&1; then
+      echo "Ports of the main Codespace back as they were: ${PORTS_TO_RESTORE[*]}"
+    else
+      echo "Could not put the ports back (${PORTS_TO_RESTORE[*]}): set them in the main Codespace's Ports tab."
+    fi
+  fi
+  rm -rf -- "${TMP:?}"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+note "Classroom device tests (V12-22) — $STAMP"
+
+# …
+# What this needs
+# …
+APK_DIR="$APP_DIR/apps/mobile/android/app/build/outputs/apk"
+RELEASE_APK="$APK_DIR/development/release/app-development-release.apk"
+DEBUG_APK="$APK_DIR/development/debug/app-development-debug.apk"
+[ -f "$RELEASE_APK" ] && [ -f "$DEBUG_APK" ] || stop "no APKs from build-apk.sh here: run bash build-apk.sh first."
+grep -q 'E2E-RESULT' "$APP_DIR/apps/mobile/e2e/run.sh" 2>/dev/null || stop "the e2e runner in $APP_DIR is older than V12-22: install mobile-v12-22 in the main Codespace, then bash build-apk.sh."
+note "APKs from build-apk.sh: $(date -r "$RELEASE_APK" '+%Y-%m-%d %H:%M')"
+
+"${GH[@]}" codespace list --limit 1 >/dev/null 2>&1 || stop "the GitHub CLI has no access to your Codespaces: env -u GITHUB_TOKEN gh auth login -h github.com -s codespace -w"
+REPO="$(cd "$HERE" && "${GH[@]}" repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)"
+[ -n "$REPO" ] || stop "this folder is not the builder repository on GitHub ($HERE)."
+"${GH[@]}" workflow view device-tests.yml -R "$REPO" >/dev/null 2>&1 || stop "the workflow is not on GitHub yet: run bash builder-device-tests-install.sh (it commits and pushes it)."
+if [ -n "$(cd "$HERE" && git status --porcelain -- ci .github 2>/dev/null)" ]; then
+  stop "ci/ or .github/ has changes that are not pushed: the runner would use the pushed version. Run bash builder-device-tests-install.sh again."
+fi
+note "Builder repository: $REPO ($("${GH[@]}" repo view "$REPO" --json visibility --jq .visibility 2>/dev/null | tr 'A-Z' 'a-z'))."
+
+if [ -z "$MAIN" ]; then
+  mapfile -t found < <("${GH[@]}" codespace list --repo "$MAIN_REPO" --json name --jq '.[].name' 2>/dev/null | grep -v "^${CODESPACE_NAME:-none}$" || true)
+  case "${#found[@]}" in
+    0) stop "no Codespace of $MAIN_REPO found." ;;
+    1) MAIN="${found[0]}" ;;
+    *) stop "several Codespaces of $MAIN_REPO: name the one to test against: bash device-tests.sh --open-ports <codespace-name>" ;;
+  esac
+fi
+note "Main Codespace: $MAIN"
+
+# The server's port, checked before the long steps: the API listens on 4000 (the web on 5173 is
+# not needed by the device tests).
+ports_of_main() {
+  "${GH[@]}" codespace ports -c "$MAIN" --json sourcePort,visibility --jq '.[] | "\(.sourcePort):\(.visibility)"' > "$TMP/ports.txt" 2>>"$LOGDIR/remote.log"
+}
+if ports_of_main; then
+  if ! grep -q '^4000:' "$TMP/ports.txt"; then
+    note ""
+    note "Port 4000 is not forwarded in the main Codespace: its server is not running (it listens on 4000)."
+    note "Start the server there, then run this again."
+    stop "the server's port 4000 is not forwarded."
+  fi
+  note "Main Codespace ports: $(tr '\n' ' ' < "$TMP/ports.txt")"
+fi
+
+# …
+# 1. The extra APKs
+# …
+ENV_FILE="${CLASSROOM_ANDROID_DIR:-/workspaces/.classroom-android}/env.sh"
+[ -f "$ENV_FILE" ] || stop "no Android SDK set up ($ENV_FILE): run bash build-apk.sh first."
+set +u
+# shellcheck disable=SC1090
+. "$ENV_FILE"
+set -u
+DOMAIN="${…:-app.github.dev}"
+export API_URL="${API_URL:-https://${MAIN}-4000.${DOMAIN}}"
+export WEB_URL="${WEB_URL:-https://${MAIN}-5173.${DOMAIN}}"
+if [ -z "$ONLY" ]; then
+  echo "Gradle: the debug build's instrumented tests and the preview build (5–10 minutes) ..."
+  if ! (cd "$APP_DIR/apps/mobile/android" && ./gradlew --no-daemon -Pclassroom.debugSignedRelease=true :app:assembleDevelopmentDebugAndroidTest :app:assemblePreviewRelease) >"$LOGDIR/gradle.log" 2>&1; then
+    { grep -E '^e: |error:|What went wrong' "$LOGDIR/gradle.log" | grep -v '^> Task ' | head -n 30; tail -n 10 "$LOGDIR/gradle.log"; } | sed 's/^/  | /' | tee -a "$REPORT"
+    stop "the extra APKs could not be built (see $LOGDIR/gradle.log)."
+  fi
+fi
+TEST_APK="$(ls "$APK_DIR"/androidTest/development/debug/*.apk 2>/dev/null | head -n 1)"
+PREVIEW_APK="$APK_DIR/preview/release/app-preview-release.apk"
+
+# …
+# 2. The test data → Actions secrets (names only in the report)
+# …
+echo "Reading the test data from the main Codespace ..."
+"${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" >"$TMP/e2e.txt" 2>"$LOGDIR/remote.log" <<'REMOTE' || stop "the main Codespace could not be reached over gh codespace ssh (see $LOGDIR/remote.log)."
+set -euo pipefail
+cd "$1"
+echo '--ENV--'
+f=apps/mobile/e2e/.env
+if [ -f "$f" ]; then grep -E '^[[:space:]]*(export[[:space:]]+)?E2E_[A-Z_]+=' "$f" | base64 -w 76; fi
+echo '--END--'
+REMOTE
+tr -d '\r' < "$TMP/e2e.txt" | sed -n '/^--ENV--$/,/^--END--$/p' | sed '1d;$d' | base64 -d > "$TMP/e2e.env" 2>/dev/null
+rm -f "$TMP/e2e.txt"
+# NAME=value, read literally (as e2e/run.sh reads it); optional quotes around a value go.
+value_of() {
+  local name="$1" line value
+  line="$(grep -E "^[[:space:]]*(export[[:space:]]+)?$name=" "$TMP/e2e.env" | tail -n 1)" || return 1
+  value="${line#*=}"
+  value="${value%$'\r'}"
+  if [[ "$value" == \"*\" && ${#value} -ge 2 ]]; then value="${value:1:${#value}-2}"
+  elif [[ "$value" == \'*\' && ${#value} -ge 2 ]]; then value="${value:1:${#value}-2}"; fi
+  [ -n "$value" ] || return 1
+  printf '%s' "$value"
+}
+missing=()
+for name in E2E_EMAIL E2E_PASSWORD; do
+  value_of "$name" >/dev/null || missing+=("$name")
+done
+if [ "${#missing[@]}" -gt 0 ]; then
+  note ""
+  note "The main Codespace's apps/mobile/e2e/.env lacks ${missing[*]} (the test account every flow signs in with)."
+  note "There, once:  bash apps/mobile/e2e/setup-test-data.sh"
+  note "It asks for each value and says what it is for; only the account is required, flows whose"
+  note "other data is missing are skipped. Use test accounts."
+  stop "test data incomplete."
+fi
+echo "Setting the test data as Actions secrets of $REPO ..."
+set_names=()
+for name in E2E_EMAIL E2E_PASSWORD E2E_PEER E2E_PEER_EMAIL E2E_SPACE E2E_SPACE_ID E2E_ZONE_CODE E2E_PERSONA E2E_PERSONA_DEFAULT E2E_LINK_ORIGIN; do
+  if value_of "$name" > "$TMP/value" 2>/dev/null; then
+    "${GH[@]}" secret set "$name" -R "$REPO" < "$TMP/value" >/dev/null 2>>"$LOGDIR/secrets.log" || stop "the secret $name could not be set (see $LOGDIR/secrets.log)."
+    set_names+=("$name")
+  else
+    # Not in e2e/.env any more: an older value must not stay behind.
+    "${GH[@]}" secret delete "$name" -R "$REPO" >/dev/null 2>&1 || true
+  fi
+done
+rm -f "$TMP/value" "$TMP/e2e.env"
+note "Test data: ${set_names[*]} set as Actions secrets of $REPO (values not shown); flows needing the others are skipped."
+
+# …
+# 3. The encrypted bundle
+# …
+mkdir -p "$TMP/bundle/apks"
+cp "$RELEASE_APK" "$TMP/bundle/apks/development-release.apk"
+if [ -z "$ONLY" ]; then
+  [ -f "$PREVIEW_APK" ] && [ -n "$TEST_APK" ] || stop "the preview APK or the instrumented-test APK is missing after the Gradle build."
+  cp "$DEBUG_APK" "$TMP/bundle/apks/development-debug.apk"
+  cp "$TEST_APK" "$TMP/bundle/apks/development-debug-androidTest.apk"
+  cp "$PREVIEW_APK" "$TMP/bundle/apks/preview-release.apk"
+fi
+tar -C "$APP_DIR/apps/mobile" --exclude='e2e/.env' --exclude='e2e/.output' -cf - e2e | tar -C "$TMP/bundle" -xf -
+printf 'BUNDLE_STAMP=%q\nAPI_URL=%q\n' "$STAMP" "$API_URL" > "$TMP/bundle/meta.env"
+tar -C "$TMP/bundle" -czf "$TMP/bundle.tgz" .
+( umask 077; openssl rand -base64 48 | tr -d '\n' > "$TMP/key" )
+openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass file:"$TMP/key" -in "$TMP/bundle.tgz" -out "$TMP/bundle.tgz.enc" || stop "the bundle could not be encrypted."
+"${GH[@]}" secret set DEVICE_TESTS_KEY -R "$REPO" < "$TMP/key" >/dev/null 2>>"$LOGDIR/secrets.log" || stop "the one-run key could not be set as a secret."
+rm -f "$TMP/key" "$TMP/bundle.tgz"
+TAG="device-tests-$STAMP"
+echo "Uploading the encrypted bundle ($(du -h "$TMP/bundle.tgz.enc" | cut -f1)) ..."
+"${GH[@]}" release create "$TAG" "$TMP/bundle.tgz.enc" -R "$REPO" --prerelease \
+  --title "Device tests $STAMP (encrypted, deleted after the run)" \
+  --notes "Encrypted test bundle of one device-tests.sh run; deleted when the run ends." >/dev/null 2>"$LOGDIR/release.log" \
+  || { TAG=""; stop "the release could not be created (see $LOGDIR/release.log)."; }
+
+# …
+# 4. The server, the workflow
+# …
+health() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/healthz" 2>/dev/null || true; }
+code="$(health)"
+if [ "$OPEN_PORTS" = 1 ]; then
+  ports_of_main || true
+  # 4000 (the API) always; 5173 (the web) only when it is forwarded — a port that is not there
+  # makes GitHub refuse the whole change.
+  to_open=()
+  for port in 4000 5173; do
+    was="$(sed -n "s/^$port://p" "$TMP/ports.txt" | head -n 1)"
+    [ "$port" = 4000 ] || [ -n "$was" ] || continue
+    [ "$was" = public ] && continue
+    to_open+=("$port:public")
+    [ -n "$was" ] && PORTS_TO_RESTORE+=("$port:$was")
+  done
+  if [ "${#to_open[@]}" -gt 0 ]; then
+    echo "Making ${to_open[*]%%:*} of the main Codespace public for this run ..."
+    if ! "${GH[@]}" codespace ports visibility "${to_open[@]}" -c "$MAIN" >"$TMP/visibility.txt" 2>&1; then
+      cat "$TMP/visibility.txt" >> "$LOGDIR/remote.log"
+      note ""
+      note "GitHub refused to change the port visibility:"
+      tail -n 5 "$TMP/visibility.txt" | sed 's/^/  | /' | tee -a "$REPORT"
+      PORTS_TO_RESTORE=()
+      stop "make port 4000 public in the main Codespace's Ports tab (right click → Port Visibility → Public), then run this again without --open-ports."
+    fi
+    note "Public for this run: ${to_open[*]%%:*}${PORTS_TO_RESTORE[*]:+ (put back afterwards: ${PORTS_TO_RESTORE[*]})}."
+  fi
+  for _ in 1 2 3 4 5 6; do code="$(health)"; [ "$code" = 200 ] && break; sleep 5; done
+fi
+if [ "$code" != 200 ]; then
+  note ""
+  note "The server is not reachable at $API_URL/healthz (HTTP ${code:-none})."
+  note "In the main Codespace: start the server and make port 4000 public, or run this script with"
+  note "--open-ports, which does that for the run and puts it back afterwards."
+  stop "server not reachable."
+fi
+note "Server: $API_URL answers /healthz."
+# The app has one address, the API's. In development the API's port also carries the local file
+# storage (/s3) and the realtime service's live connection (/socket.io): server/src/dev/phoneGateway.js
+# in the main repository. Checked here, so a run never starts against a server without them.
+gateway="$(curl -s --max-time 20 "$API_URL/__phone-gateway" 2>/dev/null || true)"
+case "$gateway" in
+  *'"gateway"'*) ;;
+  *)
+    note ""
+    note "The server at $API_URL has no development gateway for phones."
+    note "In the main Codespace: run phone-gateway-install.sh, then restart the server (Ctrl+C in its"
+    note "terminal, then start it again). Check there:  curl -s http://localhost:4000/__phone-gateway"
+    stop "the server lacks the gateway (/s3 and /socket.io on the API's port)."
+    ;;
+esac
+storage_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/s3/minio/health/live" 2>/dev/null || true)"
+if [ "$storage_code" != 200 ]; then
+  note ""
+  note "The file storage does not answer through the server ($API_URL/s3, HTTP ${storage_code:-none})."
+  note "In the main Codespace: start the containers (npm run dev:infra) and check that S3_ENDPOINT is set."
+  stop "the file storage is not reachable; files would go \"Not sent\"."
+fi
+live="$(curl -s --max-time 20 "$API_URL/socket.io/?EIO=4&transport=polling" 2>/dev/null | head -c 12 || true)"
+case "$live" in
+  0\{*) note "Server: files (/s3) and the live connection (/socket.io) answer on the same address." ;;
+  *)
+    note ""
+    note "The live connection does not answer at $API_URL/socket.io (new messages and calls arrive through it)."
+    note "In the main Codespace: start the server with the realtime service (npm run dev -w @classroom/server"
+    note "starts both; its output shows \"realtime service listening\")."
+    stop "the live connection (/socket.io) is not reachable."
+    ;;
+esac
+
+# Keeps the main Codespace from stopping for inactivity while the runner uses its server.
+# Detached from the terminal (stdin from /dev/null), and it takes its sleep and ssh with it when it
+# is stopped, so nothing of it is left on the terminal after the run.
+( trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM
+  while true; do
+    "${GH[@]}" codespace ssh -c "$MAIN" -- true </dev/null >/dev/null 2>&1
+    sleep 240 &
+    wait $!
+  done ) </dev/null >/dev/null 2>&1 &
+KEEPALIVE_PID=$!
+
+# A clean start for the chat flows: every run signs the test accounts in on a fresh emulator, whose
+# end-to-end device is never signed out, and their chat stays encrypted for devices that no longer
+# exist. apps/mobile/e2e/test-devices.sh --reset (main Codespace) signs out those app devices
+# (browser devices stay) and turns the test accounts' chat back into a plain one, before and after
+# every run.
+sign_out_test_devices() {
+  local when="$1" out
+  out="$("${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" 2>>"$LOGDIR/remote.log" <<'REMOTE' || true
+set -uo pipefail
+cd "$1"
+if [ -f apps/mobile/e2e/test-devices.sh ]; then
+  bash apps/mobile/e2e/test-devices.sh --reset
+else
+  echo "apps/mobile/e2e/test-devices.sh is not in the main Codespace yet (mobile-e2ee-devices-fix.sh adds it)"
+fi
+REMOTE
+)"
+  out="$(printf '%s\n' "$out" | tr -d '\r' | sed -E 's/^(main test account|chat partner): active.*/\1:/' | grep -E '^(main test account|chat partner|their chat)|signed out|reset|not set|no such|not running|not in the main' || true)"
+  if [ -n "$out" ]; then
+    note "Test accounts' devices and chat ($when):"
+    printf '%s\n' "$out" | sed 's/^/  /' | tee -a "$REPORT"
+  else
+    note "Test accounts' devices and chat ($when): the main Codespace did not answer (see $LOGDIR/remote.log)."
+  fi
+}
+
+sign_out_test_devices "before the run"
+
+echo "Starting the workflow ..."
+started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+"${GH[@]}" workflow run device-tests.yml -R "$REPO" -f tag="$TAG" -f api="$API" -f only="$ONLY" >>"$LOGDIR/workflow.log" 2>&1 || stop "the workflow could not be started (see $LOGDIR/workflow.log)."
+for _ in $(seq 1 30); do
+  RUN_ID="$("${GH[@]}" run list -R "$REPO" --workflow device-tests.yml --event workflow_dispatch --limit 10 --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$started\")] | last | .databaseId // empty" 2>/dev/null || true)"
+  [ -n "$RUN_ID" ] && break
+  sleep 4
+done
+[ -n "$RUN_ID" ] || stop "the workflow run did not appear (see the Actions tab of $REPO)."
+note "Workflow run: https://github.com/$REPO/actions/runs/$RUN_ID (an hour or more for every cell)"
+"${GH[@]}" run watch "$RUN_ID" -R "$REPO" --interval 60 --exit-status >"$LOGDIR/watch.log" 2>&1
+conclusion="$("${GH[@]}" run view "$RUN_ID" -R "$REPO" --json conclusion --jq .conclusion 2>/dev/null || echo unknown)"
+
+# …
+# 5. The report
+# …
+mkdir -p "$TMP/result"
+if "${GH[@]}" run download "$RUN_ID" -R "$REPO" -n device-tests-report -D "$TMP/result" >>"$LOGDIR/workflow.log" 2>&1 && [ -f "$TMP/result/report.txt" ]; then
+  note ""
+  sed 's/^/  /' "$TMP/result/report.txt" | tee -a "$REPORT"
+  cp -r "$TMP/result" "$LOGDIR/result"
+else
+  note ""
+  note "No report came back from the runner; its log: gh run view $RUN_ID -R $REPO --log-failed"
+  "${GH[@]}" run view "$RUN_ID" -R "$REPO" --log-failed 2>/dev/null | tail -n 30 | grep -Ev 'E2E_PASSWORD|E2E_EMAIL' | sed 's/^/  | /' | tee -a "$REPORT"
+fi
+note ""
+note "Workflow: $conclusion — https://github.com/$REPO/actions/runs/$RUN_ID"
+
+sign_out_test_devices "after the run"
+
+mkdir -p "$TMP/pack"
+cp "$REPORT" "$TMP/pack/"
+[ -d "$TMP/result" ] && (cd "$TMP/result" && find . -type f -name '*.png' -exec cp --parents {} "$TMP/pack/" \;) 2>/dev/null
+DEST="android-apk/device-tests-$STAMP"
+echo "Copying the report into the main Codespace ..."
+{
+  printf '%s\n' 'set -euo pipefail' \
+    'mkdir -p "$1/android-apk" && printf "*\n" > "$1/android-apk/.gitignore"' \
+    'mkdir -p "$1/$2" && base64 -d | tar -xzf - -C "$1/$2"; echo copied-ok; exit 0'
+  tar -czf - -C "$TMP/pack" . | base64 -w 76
+} | "${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" "$DEST" >"$TMP/back.txt" 2>>"$LOGDIR/remote.log" || true
+if tr -d '\r' < "$TMP/back.txt" | grep -qx copied-ok; then echo "In the main Codespace: $MAIN_PATH/$DEST/"; else echo "Copying back failed; the report is here: $REPORT"; fi
+[ "$conclusion" = success ] && echo "Device tests: passed." || { echo "Device tests: something failed (see above)."; exit 1; }
+----- END /workspaces/sfuclass-android-builder/device-tests.sh
+----- BEGIN /workspaces/sfuclass-android-builder/ci/device-tests-run.sh (254 lines, sha256 …)
+#!/usr/bin/env bash
+# …
+# ci/device-tests-run.sh — runs on the GitHub runner of .github/workflows/device-tests.yml
+# (Classroom Platform v12.1 · V12-22). Not meant to be run by hand.
+#
+#   fetch   downloads the release asset device-tests.sh uploaded and decrypts it with the
+#           one-run key DEVICE_TESTS_KEY: … APKs, the Maestro flows (apps/mobile/e2e) and the
+#           server address
+#   run     starts an Android emulator and runs the cells:
+#             0. a sign-in probe: the sign-in flow once, then what the screen shows (a
+#                screenshot and its texts) and the app's log lines (probe-*.txt, probe-screen.png);
+#                and the chat partner (E2E_PEER_EMAIL) signs in once in the preview build, so it has
+#                its keys for encrypted chats; that app is removed again afterwards
+#             1. the debug build's instrumented tests (am instrument)
+#             2. the release build: every Maestro flow
+#             3. expired-session, with the preview build as a second installation
+#             4. the release build on a small phone screen and on a tablet screen (smoke)
+#           and writes device-tests-out/: report.txt and the screenshots of failed flows
+#
+# The test data comes in as environment variables (repository secrets); the password and the
+# email are taken out of every log this writes.
+# …
+set -Euo pipefail
+export LC_ALL=C
+
+WORK="$PWD/device-tests-work"
+BUNDLE="$WORK/bundle"
+OUTDIR="$PWD/device-tests-out"
+REPORT="$OUTDIR/report.txt"
+
+note() { printf '%s\n' "$*" | tee -a "$REPORT"; }
+fail() { note "STOPPED: $*"; exit 1; }
+
+fetch() {
+  mkdir -p "$WORK" "$OUTDIR"
+  : "${TAG:?}" "${DEVICE_TESTS_KEY:… DEVICE_TESTS_KEY secret is missing}"
+  gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p 'bundle.tgz.enc' -D "$WORK" --clobber || fail "the release $TAG has no bundle.tgz.enc."
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:DEVICE_TESTS_KEY -in "$WORK/bundle.tgz.enc" -out "$WORK/bundle.tgz" || fail "the bundle could not be decrypted (DEVICE_TESTS_KEY does not match)."
+  mkdir -p "$BUNDLE"
+  tar -xzf "$WORK/bundle.tgz" -C "$BUNDLE" || fail "the bundle could not be unpacked."
+  rm -f "$WORK/bundle.tgz.enc" "$WORK/bundle.tgz"
+  ls -l "$BUNDLE/apks"
+}
+
+run() {
+  mkdir -p "$OUTDIR"
+  : > "$REPORT"
+  local api="${API_LEVEL:-34}"
+  case "$api" in ''|*[!0-9]*) fail "API level must be a number." ;; esac
+  # shellcheck disable=SC1091
+  . "$BUNDLE/meta.env"
+  note "Classroom device tests (V12-22) — bundle $BUNDLE_STAMP, Android API $api, GitHub runner"
+
+  local missing=() name
+  for name in E2E_EMAIL E2E_PASSWORD; do
+    [ -n "${!name:-}" ] || missing+=("$name")
+  done
+  [ "${#missing[@]}" -eq 0 ] || fail "test data secrets missing: ${missing[*]} (device-tests.sh sets them)."
+
+  local code
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/healthz" || true)"
+  [ "$code" = 200 ] || fail "the server at $API_URL/healthz answered HTTP ${code:-none}: is it running, are ports 4000 and 5173 public?"
+  note "Server: $API_URL answers /healthz."
+
+  # --- Java, SDK, emulator, Maestro …
+  export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+  export PATH="$JAVA_HOME/bin:$PATH"
+  export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+  local sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+  local avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+  [ -x "$sdkmanager" ] || fail "no sdkmanager in $ANDROID_HOME on this runner."
+  local image="system-images;android-$api;google_apis;x86_64"
+  yes 2>/dev/null | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+  "$sdkmanager" --install "emulator" "platform-tools" "$image" > "$OUTDIR/sdkmanager.log" 2>&1 || fail "the emulator or the system image could not be installed."
+  export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+  export ANDROID_AVD_HOME="$WORK/avd"
+  mkdir -p "$ANDROID_AVD_HOME"
+  echo no | "$avdmanager" create avd -n classroom -k "$image" -d pixel_6 --force > "$OUTDIR/avd.log" 2>&1 || fail "the emulator profile could not be created."
+  printf 'hw.ramSize=4096\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/classroom.avd/config.ini"
+
+  local maestro_version="${MAESTRO_VERSION:-1.40.0}"
+  curl -fsSL --retry 3 -o "$WORK/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$maestro_version/maestro.zip" || fail "Maestro $maestro_version could not be downloaded."
+  unzip -q -o "$WORK/maestro.zip" -d "$WORK"
+  export PATH="$WORK/maestro/bin:$PATH"
+  export MAESTRO_CLI_NO_ANALYTICS=1 … MAESTRO_DISABLE_UPDATE_CHECK=true
+
+  export ANDROID_SERIAL=emulator-5554
+  adb start-server >/dev/null 2>&1
+  emulator -avd classroom -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on -memory 4096 > "$OUTDIR/emulator.log" 2>&1 &
+  local emu=$!
+  trap 'adb emu kill >/dev/null 2>&1 || kill '"$emu"' 2>/dev/null' EXIT
+  local booted=no
+  for _ in $(seq 1 120); do
+    kill -0 "$emu" 2>/dev/null || break
+    [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { booted=yes; break; }
+    sleep 5
+  done
+  [ "$booted" = yes ] || fail "the emulator did not start (see emulator.log)."
+  for key in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$key" 0 >/dev/null 2>&1; done
+  note "Emulator: Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $api), Pixel 6 profile, Maestro $maestro_version."
+
+  # --- the cells …
+  RESULTS=()
+  FAILED_ANY=0
+  local apks="$BUNDLE/apks" e2e="$BUNDLE/e2e"
+
+  if [ -z "${ONLY:-}" ]; then
+    # 1. Instrumented tests of the debug build.
+    adb install -r "$apks/development-debug.apk" > "$OUTDIR/install.log" 2>&1
+    adb install -r "$apks/development-debug-androidTest.apk" >> "$OUTDIR/install.log" 2>&1
+    adb shell am instrument -w -r com.classroom.app.dev.test/androidx.test.runner.AndroidJUnitRunner > "$OUTDIR/instrumented.log" 2>&1
+    local summary
+    summary="$(grep -E '^OK \(|^FAILURES!!!|^Tests run:' "$OUTDIR/instrumented.log" | tr -d '\r' | tr '\n' ' ')"
+    if grep -q '^OK (' "$OUTDIR/instrumented.log"; then cell "instrumented tests (debug build)" "passed: ${summary% }"
+    else cell "instrumented tests (debug build)" "FAILED: ${summary:-no result} (see instrumented.log)"; fi
+    adb uninstall com.classroom.app.dev.test >/dev/null 2>&1
+    adb uninstall com.classroom.app.dev >/dev/null 2>&1
+  fi
+
+  # 2. The release build, every flow (or the one asked for).
+  adb install -r "$apks/development-release.apk" >> "$OUTDIR/install.log" 2>&1 || fail "the release APK could not be installed."
+  probe "$e2e"
+  peer_setup "$e2e" "$apks"
+  if [ -n "${ONLY:-}" ]; then
+    flows release "$e2e" --only "$ONLY"
+  else
+    flows release "$e2e"
+    # 3. The expired session, with the preview build as the second installation (only for this
+    #    flow: both builds open classroom:// links).
+    if adb install -r "$apks/preview-release.apk" >> "$OUTDIR/install.log" 2>&1; then
+      APP_ID_SECOND=com.classroom.app.preview flows release-expired-session "$e2e" --only expired-session
+      adb uninstall com.classroom.app.preview >/dev/null 2>&1
+    else
+      cell release-expired-session "did not run: the preview APK could not be installed"
+    fi
+    # 4. Screen sizes.
+    adb shell wm size 720x1280 >/dev/null; adb shell wm density 320 >/dev/null
+    flows release-small-screen "$e2e" --smoke
+    adb shell wm size 1600x2560 >/dev/null; adb shell wm density 320 >/dev/null
+    flows release-tablet-screen "$e2e" --smoke
+    adb shell wm size reset >/dev/null; adb shell wm density reset >/dev/null
+  fi
+
+  # --- report …
+  adb logcat -d -b crash -v time > "$OUTDIR/crash.txt" 2>/dev/null
+  # Maestro's screenshots of steps that passed are not needed; the probe's screen stays.
+  find "$OUTDIR" -path '*/.maestro/*' -type f -name '*.png' ! -name '*❌*' -delete 2>/dev/null
+  redact "$OUTDIR"
+  note ""
+  note "Device matrix cell: emulator, Android API $api, Pixel 6 profile (GitHub runner)"
+  local r
+  for r in "${RESULTS[@]}"; do note "  ${r%%|*}: ${r#*|}"; done
+  note ""
+  note "The debug build runs its instrumented tests here; its Maestro flows need Metro and the source"
+  note "tree. Not covered by an emulator: push notifications (need Firebase), audio interruptions by"
+  note "calls, low storage, speed on mid-range phones (real devices, V11-45)."
+  {
+    echo "### Device tests — Android API $api"
+    for r in "${RESULTS[@]}"; do echo "- **${r%%|*}**: ${r#*|}"; done
+  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  [ "$FAILED_ANY" = 0 ]
+}
+
+cell() { RESULTS+=("$1|$2"); case "$2" in passed*) ;; *) FAILED_ANY=1 ;; esac; }
+
+# The chat partner signs in once in an app (the preview build, a second installation), which
+# creates and publishes its keys for encrypted chats; the encrypted-chat flows need them. The app
+# is removed again: expired-session installs it fresh later.
+peer_setup() {
+  local e2e="$1" apks="$2" app=com.classroom.app.preview
+  [ -n "${E2E_PEER_EMAIL:-}" ] && [ -f "$apks/preview-release.apk" ] || return 0
+  echo "Chat partner: one sign-in in the app ..."
+  adb install -r "$apks/preview-release.apk" >> "$OUTDIR/install.log" 2>&1 || { cell "chat partner setup" "did not run: the preview APK could not be installed"; return; }
+  if (cd "$e2e/.." && maestro --device emulator-5554 test -e APP_ID="$app" -e E2E_EMAIL="$E2E_PEER_EMAIL" \
+        -e E2E_PASSWORD=… -e E2E_FRESH=0 --debug-output "$OUTDIR/peer-setup" e2e/subflows/ensure-signed-in.yaml) > "$OUTDIR/peer-setup.log" 2>&1; then
+    # Signed in: a moment in front for the keys to be published.
+    sleep 20
+    cell "chat partner setup" "passed: signed in once, keys published"
+  else
+    cell "chat partner setup" "FAILED: the chat partner could not sign in (see peer-setup.log)"
+  fi
+  adb shell pm clear "$app" >/dev/null 2>&1
+  adb uninstall "$app" >/dev/null 2>&1
+}
+
+# The sign-in flow once on a fresh installation, then what is on the screen 45 seconds after
+# "Enter" (the flow's wait): a screenshot, the texts the screen shows and the app's log lines.
+# Not a cell of its own; it tells why sign-in does or does not reach the home screen.
+probe() {
+  local e2e="$1"
+  echo "Probe: sign-in, then the screen ..."
+  adb logcat -c >/dev/null 2>&1
+  (cd "$e2e/.." && APP_ID=com.classroom.app.dev bash e2e/run.sh --platform android --only sign-in --output "$OUTDIR/probe") > "$OUTDIR/probe-run.log" 2>&1
+  adb exec-out screencap -p > "$OUTDIR/probe-screen.png" 2>/dev/null || rm -f "$OUTDIR/probe-screen.png"
+  # The texts on the screen (text and content-desc of every element).
+  if adb shell uiautomator dump /sdcard/probe-ui.xml >/dev/null 2>&1 && adb pull /sdcard/probe-ui.xml "$WORK/probe-ui.xml" >/dev/null 2>&1; then
+    python3 - "$WORK/probe-ui.xml" > "$OUTDIR/probe-ui.txt" <<'PY'
+import re, sys, html
+xml = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+seen = []
+for attr in re.findall(r'(?:text|content-desc)="([^"]*)"', xml):
+    value = html.unescape(attr).strip()
+    if value and value not in seen:
+        seen.append(value)
+print('Texts on the screen after the sign-in attempt:')
+for value in seen:
+    print('  ' + value[:200])
+PY
+  else
+    echo "The screen's texts could not be read (uiautomator dump failed)." > "$OUTDIR/probe-ui.txt"
+  fi
+  # The app's own log lines: JavaScript (ReactNativeJS), crashes, network errors; lines that could
+  # carry a token or the password are left out.
+  adb logcat -d -v time 2>/dev/null | grep -E 'ReactNativeJS|ReactNative|AndroidRuntime|FATAL|Fatal signal|SIG(SEGV|ABRT|BUS|ILL)|libc|DEBUG|tombstone|crash_dump|UnsatisfiedLink|dlopen|classroom|mls|okhttp|SSL|Unable to resolve' | grep -viE 'bearer |authorization|refresh_?token|access_?token|cookie|password' | tail -n 300 > "$OUTDIR/probe-logcat.txt"
+  # Android's crash buffer: every crash of the app, Java or native, with its cause and stack.
+  adb logcat -d -b crash -v time > "$OUTDIR/probe-crash.txt" 2>/dev/null
+  # The app as it was: the cells after this start from the same installation.
+  adb shell am force-stop com.classroom.app.dev >/dev/null 2>&1
+}
+
+flows() {
+  local name="$1" e2e="$2"; shift 2
+  local log="$OUTDIR/flows-$name.log" rc line passed failed skipped shown
+  echo "Maestro: $name ..."
+  (cd "$e2e/.." && APP_ID=com.classroom.app.dev bash e2e/run.sh --platform android --output "$OUTDIR/$name" "$@") > "$log" 2>&1
+  rc=$?
+  line="$(grep '^E2E-RESULT ' "$log" | tail -n 1)"
+  if [ -z "$line" ]; then cell "$name" "did not run (see flows-$name.log)"; return; fi
+  passed="$(sed -n 's/.* passed=\([^ ]*\) failed=.*/\1/p' <<< "$line")"
+  failed="$(sed -n 's/.* failed=\([^ ]*\) skipped=.*/\1/p' <<< "$line")"
+  # The skipped flows with their reasons ("join-room (needs E2E_ZONE_CODE in e2e/.env)").
+  # expired-session runs as its own step (with the second installation), so it is not listed here.
+  skipped="$(sed -n 's/^Skipped: //p' "$log" | grep -v '^expired-session (APP_ID_SECOND' | paste -sd ';' - | sed 's/;/; /g')"
+  shown="${passed:-none}"
+  if [ "$rc" = 0 ] && [ -z "$failed" ]; then
+    cell "$name" "passed: ${shown//,/, }${skipped:+ · skipped: $skipped}"
+  else
+    cell "$name" "FAILED: ${failed//,/, } · passed: ${shown//,/, }${skipped:+ · skipped: $skipped}"
+  fi
+}
+
+# The password and the email of the test account never stay in a log.
+redact() {
+  local file
+  while IFS= read -r -d '' file; do
+    perl -i -pe 'BEGIN { @s = grep { length } map { quotemeta } @ENV{qw(E2E_PASSWORD E2E_EMAIL E2E_PEER_EMAIL)} } for my $s (@s) { s/$s/[redacted]/g }' "$file" 2>/dev/null || true
+  done < <(find "$1" -type f \( -name '*.log' -o -name '*.txt' -o -name '*.json' -o -name '*.yaml' \) -print0)
+}
+
+case "${1:-}" in
+  fetch) fetch ;;
+  run) run ;;
+  *) echo "Usage: bash ci/device-tests-run.sh fetch|run (from .github/workflows/device-tests.yml)" >&2; exit 2 ;;
+esac
+----- END /workspaces/sfuclass-android-builder/ci/device-tests-run.sh
+----- BEGIN /workspaces/sfuclass-android-builder/android-emulator.sh (265 lines, sha256 …)
+#!/usr/bin/env bash
+# …
+# android-emulator.sh — an Android phone in the builder Codespace, in your browser (V12-22)
+#
+# Needs /dev/kvm in this Codespace (builder-kvm-enable.sh and a container rebuild) and the APKs of
+# bash build-apk.sh. The first start sets up (about 10 minutes, about 6 GB):
+#   - a small desktop you open in the browser (TigerVNC + noVNC on port 6080),
+#   - the Android emulator and an Android 14 image (Google APIs, x86_64) in the builder's SDK,
+#   - a virtual Pixel 6 under /workspaces/.classroom-android/avd (kept across rebuilds).
+# Every start then: unlocks /dev/kvm for you, starts the desktop and the phone, installs the
+# newest app-development-release.apk and opens the app.
+#
+# The app talks to the main Codespace's server: run  bash phone-test.sh  in a second terminal
+# while you test (it opens port 4000 of the main Codespace and closes it again).
+#
+#   bash android-emulator.sh           start (sets up the first time)
+#   bash android-emulator.sh --stop    stops the phone and the desktop (frees about 4 GB of RAM)
+#   bash android-emulator.sh --reset   a factory-new phone (the app's data and sign-in go), then start
+#
+# Do not run it at the same time as build-apk.sh: both need a lot of memory.
+# …
+set -uo pipefail
+export LC_ALL=C
+
+MODE=start
+case "${1:-}" in
+  "") ;;
+  --stop) MODE=stop ;;
+  --reset) MODE=reset ;;
+  -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+  *) echo "usage: bash android-emulator.sh [--stop|--reset]" >&2; exit 2 ;;
+esac
+
+DIR="${CLASSROOM_ANDROID_DIR:-/workspaces/.classroom-android}"
+RUN="$DIR/emulator-run"
+LOG="$RUN/logs"
+mkdir -p "$LOG"
+export ANDROID_AVD_HOME="$DIR/avd"
+AVD=classroom-phone
+SERIAL=emulator-5556
+DISPLAY_NO=1
+VNC_PORT=5901
+WEB_PORT=6080
+IMAGE="system-images;android-34;google_apis;x86_64"
+APP_ID=com.classroom.app.dev
+APK="/workspaces/classroom-app/apps/mobile/android/app/build/outputs/apk/development/release/app-development-release.apk"
+
+say() { printf '%s\n' "$*"; }
+stop() { say ""; say "STOPPED: $*"; exit 1; }
+free_kb() { df -Pk "$DIR" | awk 'NR==2 { print $4 }'; }
+gb() { awk -v k="$1" 'BEGIN { printf "%.1f", k / 1048576 }'; }
+
+# Offers what can go, one item at a time, until $1 KB are free (for $2); stops if it stays too little.
+# Each item is asked for; nothing is removed without a yes.
+offer() {
+  local path="$1" why="$2" answer size
+  [ -e "$path" ] || return 0
+  [ "$(free_kb)" -ge "$NEED" ] && return 0
+  size="$(du -sh "$path" 2>/dev/null | cut -f1)"
+  say ""
+  say "$path ($size)"
+  say "  $why"
+  read -r -p "  Remove it? [y/N] " answer
+  case "$answer" in y|Y|yes|j|J|ja) rm -rf -- "${path:?}"; say "  Removed. Free now: $(gb "$(free_kb)") GB." ;; esac
+}
+make_room() {
+  NEED="$1"
+  local what="$2" app=/workspaces/classroom-app/apps/mobile
+  [ "$(free_kb)" -ge "$NEED" ] && return 0
+  say "$what need about $(gb "$NEED") GB free; $(gb "$(free_kb)") GB are free. What can go:"
+  offer "$DIR/cargo-target" "The Rust build folder of the encryption library. build-apk.sh keeps the built library in its own cache; only a change of packages/mls-core builds it from scratch again (20–30 minutes)."
+  offer "$DIR/gradle/caches/build-cache-1" "Gradle's build cache: the next build-apk.sh compiles everything again (a few minutes longer)."
+  for t in "$DIR"/gradle/caches/transforms-*; do
+    offer "$t" "Gradle's prepared libraries: rebuilt by the next build-apk.sh (a few minutes longer)."
+  done
+  offer "$app/android/app/build/intermediates" "Gradle's intermediate files of the last build. The APKs stay; build-apk.sh makes this folder anew anyway. device-tests.sh needs a new build-apk.sh first."
+  offer "$app/android/app/.cxx" "The C++ build files of the last build (build-apk.sh makes them anew)."
+  offer "$app/shared/build" "The shared Kotlin layer's build files (build-apk.sh makes them anew)."
+  offer "/workspaces/device-tests-logs" "The reports of earlier device-test runs (the latest is also in the main Codespace's android-apk folder)."
+  [ "$(free_kb)" -ge "$NEED" ] || stop "not enough free space for $what ($(gb "$(free_kb)") GB free, about $(gb "$NEED") GB needed). The largest folders: du -xsh /workspaces/* /workspaces/.classroom-android/* | sort -rh | head"
+}
+
+# One setting in the phone's config.ini: an existing line with the key is replaced, not doubled
+# (the emulator reads the first one).
+set_key() {
+  local file="$1" key="$2" value="$3"
+  sed -i "/^${key//./\\.}[[:space:]]*=/d" "$file"
+  printf '%s=%s\n' "$key" "$value" >> "$file"
+}
+
+# The builder's SDK and Java (written by build-apk.sh's SDK set-up).
+[ -f "$DIR/env.sh" ] || stop "no Android SDK set up here ($DIR/env.sh): run bash build-apk.sh once first."
+set +u
+# shellcheck disable=SC1091
+. "$DIR/env.sh"
+set -u
+SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+AVDMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+ADB="$ANDROID_HOME/platform-tools/adb"
+EMULATOR="$ANDROID_HOME/emulator/emulator"
+[ -x "$SDKMANAGER" ] || stop "no sdkmanager in $ANDROID_HOME: run bash build-apk.sh once first."
+
+running() { [ -f "$RUN/$1.pid" ] && kill -0 "$(cat "$RUN/$1.pid")" 2>/dev/null; }
+kill_pid() {
+  if running "$1"; then kill "$(cat "$RUN/$1.pid")" 2>/dev/null; sleep 1; fi
+  rm -f -- "${RUN:?}/${1:?}.pid"
+}
+phone_up() { [ -x "$ADB" ] && "$ADB" -s "$SERIAL" get-state 2>/dev/null | grep -q device; }
+
+stop_all() {
+  if phone_up; then "$ADB" -s "$SERIAL" emu kill >/dev/null 2>&1; sleep 3; fi
+  kill_pid emulator
+  kill_pid websockify
+  kill_pid fluxbox
+  kill_pid xvnc
+  say "Phone and desktop stopped."
+}
+
+if [ "$MODE" = stop ]; then stop_all; exit 0; fi
+
+# --- what this needs …
+[ -e /dev/kvm ] || stop "this Codespace has no /dev/kvm: run builder-kvm-enable.sh, rebuild the container (F1 → Codespaces: Rebuild Container), then this again."
+if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+  # Only inside this container, and only until it restarts: the next start does it again.
+  sudo chmod 666 /dev/kvm 2>/dev/null || stop "/dev/kvm could not be opened for you (sudo chmod failed)."
+fi
+[ -f "$APK" ] || stop "no app here yet ($APK): run bash build-apk.sh first."
+grep -q 'apiOrigin' /workspaces/classroom-app/apps/mobile/src/config.ts 2>/dev/null \
+  || stop "the APK here is older than the one-address change: run bash build-apk.sh again (after phone-gateway-install.sh in the main Codespace)."
+
+# --- 1. the desktop's programs (once; they live in the container, so again after a rebuild) --
+if ! command -v Xvnc >/dev/null || ! command -v websockify >/dev/null || ! command -v fluxbox >/dev/null || [ ! -f /usr/share/novnc/vnc.html ]; then
+  say "Installing the desktop for the browser and the emulator's libraries (2–3 minutes) ..."
+  wanted=(tigervnc-standalone-server novnc websockify fluxbox libpulse0 libnss3 libxcomposite1 libxcursor1 libxdamage1
+          libxi6 libxtst6 libxrandr2 libxss1 libxkbfile1 libxkbcommon-x11-0 libxcb-cursor0 libgbm1 libdrm2 libegl1 libgl1
+          libasound2t64 libxcb-xinerama0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0)
+  sudo apt-get update -qq >"$LOG/apt.log" 2>&1 || stop "apt-get update failed (see $LOG/apt.log)."
+  present=()
+  for p in "${wanted[@]}"; do apt-cache show "$p" >/dev/null 2>&1 && present+=("$p"); done
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${present[@]}" >>"$LOG/apt.log" 2>&1 \
+    || stop "the desktop's packages could not be installed (see $LOG/apt.log)."
+fi
+
+# --- 2. emulator and Android image in the builder's SDK (once) ------------------------------
+if [ ! -x "$EMULATOR" ] || [ ! -d "$ANDROID_HOME/system-images/android-34/google_apis/x86_64" ]; then
+  make_room $((5 * 1048576)) "the emulator and the Android image"
+  say "Installing the Android emulator and the Android 14 image (about 2 GB download, 5–10 minutes) ..."
+  yes 2>/dev/null | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+  "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "emulator" "platform-tools" "$IMAGE" >"$LOG/sdkmanager.log" 2>&1 \
+    || stop "sdkmanager could not install the emulator or the image (see $LOG/sdkmanager.log)."
+fi
+"$EMULATOR" -accel-check >"$LOG/accel.log" 2>&1 || { tail -n 5 "$LOG/accel.log"; stop "the emulator cannot use KVM here (see $LOG/accel.log)."; }
+
+# --- 3. the virtual phone (once; --reset makes it new) --------------------------------------
+if [ "$MODE" = reset ]; then
+  stop_all >/dev/null
+  rm -rf -- "${ANDROID_AVD_HOME:?}/${AVD:?}.avd" "${ANDROID_AVD_HOME:?}/${AVD:?}.ini"
+  say "The old phone is gone; a new one is set up."
+fi
+if [ ! -f "$ANDROID_AVD_HOME/$AVD.ini" ]; then
+  mkdir -p "$ANDROID_AVD_HOME"
+  echo no | "$AVDMANAGER" create avd -n "$AVD" -k "$IMAGE" -d pixel_6 --force >"$LOG/avd.log" 2>&1 \
+    || stop "the virtual phone could not be created (see $LOG/avd.log)."
+fi
+# Every start, so an older phone gets them too: memory, 2 GB of storage (the emulator reserves it
+# with 20 % on top), the computer's keyboard as the phone's keyboard, software graphics.
+CONFIG="$ANDROID_AVD_HOME/$AVD.avd/config.ini"
+[ -f "$CONFIG" ] || stop "the virtual phone's settings are missing ($CONFIG): bash android-emulator.sh --reset"
+set_key "$CONFIG" hw.ramSize 3072
+set_key "$CONFIG" disk.dataPartition.size 2G
+set_key "$CONFIG" hw.keyboard yes
+set_key "$CONFIG" hw.gpu.enabled yes
+set_key "$CONFIG" hw.gpu.mode swiftshader_indirect
+set_key "$CONFIG" showDeviceFrame no
+
+# --- 4. the desktop …
+if ! running xvnc; then
+  rm -f -- "/tmp/.X${DISPLAY_NO}-lock" "/tmp/.X11-unix/X${DISPLAY_NO}"
+  # No VNC password: … only listens inside the container; the browser reaches it through the
+  # Codespace's own forwarded port 6080, which only you can open while it is private.
+  nohup Xvnc ":$DISPLAY_NO" -geometry 1280x1024 -depth 24 -SecurityTypes None -localhost=1 -rfbport "$VNC_PORT" -AlwaysShared \
+    >"$LOG/xvnc.log" 2>&1 &
+  echo $! > "$RUN/xvnc.pid"
+  sleep 2
+  running xvnc || stop "the desktop did not start (see $LOG/xvnc.log)."
+fi
+if ! running fluxbox; then
+  DISPLAY=":$DISPLAY_NO" nohup fluxbox >"$LOG/fluxbox.log" 2>&1 &
+  echo $! > "$RUN/fluxbox.pid"
+fi
+if ! running websockify; then
+  nohup websockify --web /usr/share/novnc "$WEB_PORT" "localhost:$VNC_PORT" >"$LOG/websockify.log" 2>&1 &
+  echo $! > "$RUN/websockify.pid"
+  sleep 1
+  running websockify || stop "the browser bridge did not start (see $LOG/websockify.log)."
+fi
+
+# --- 5. the phone …
+"$ADB" start-server >/dev/null 2>&1
+# Starts the phone and waits until Android is up; 0 when it is.
+start_phone() {
+  say "Starting the phone (1–3 minutes) ..."
+  # -partition-size: the phone's storage in MB. Without it the emulator takes its default of 6 GB
+  # (and wants 20 % more free), whatever the settings file says.
+  DISPLAY=":$DISPLAY_NO" nohup "$EMULATOR" -avd "$AVD" -port "${SERIAL#emulator-}" -no-audio -no-boot-anim -no-snapshot \
+    -gpu swiftshader_indirect -accel on -partition-size 2048 >"$LOG/emulator.log" 2>&1 &
+  echo $! > "$RUN/emulator.pid"
+  for _ in $(seq 1 72); do
+    running emulator || return 1
+    [ "$("$ADB" -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0
+    sleep 5
+  done
+  return 1
+}
+if ! phone_up; then
+  # The first start creates the phone's storage: 2 GB plus the emulator's reserve, and some room.
+  [ -f "$ANDROID_AVD_HOME/$AVD.avd/userdata-qemu.img" ] || make_room $((3 * 1048576)) "the phone's storage"
+  if ! start_phone; then
+    kill_pid emulator
+    # The emulator says how much it needs: free that much (asking for each item), then once more.
+    need_mb="$(sed -n 's/.*Not enough space to create userdata partition.* need \([0-9]*\)\(\.[0-9]*\)\{0,1\} MB.*/\1/p' "$LOG/emulator.log" | tail -n 1)"
+    if [ -n "$need_mb" ]; then
+      make_room $(( (need_mb + 512) * 1024 )) "the phone's storage (the emulator asks for $need_mb MB)"
+      start_phone || { tail -n 15 "$LOG/emulator.log"; stop "the phone did not start (see $LOG/emulator.log)."; }
+    else
+      tail -n 15 "$LOG/emulator.log"
+      stop "the phone did not start (see $LOG/emulator.log)."
+    fi
+  fi
+fi
+
+# --- 6. the app …
+say "Installing the app ($(date -r "$APK" '+built %Y-%m-%d %H:%M')) ..."
+if ! "$ADB" -s "$SERIAL" install -r "$APK" >"$LOG/install.log" 2>&1; then
+  if grep -q 'INSTALL_FAILED_UPDATE_INCOMPATIBLE' "$LOG/install.log"; then
+    # Signed with another key than the copy on the phone: only a fresh install works.
+    "$ADB" -s "$SERIAL" uninstall "$APP_ID" >/dev/null 2>&1
+    "$ADB" -s "$SERIAL" install "$APK" >>"$LOG/install.log" 2>&1 || stop "the app could not be installed (see $LOG/install.log)."
+    say "  (installed fresh: the earlier copy was signed differently; sign in again)"
+  else
+    stop "the app could not be installed (see $LOG/install.log)."
+  fi
+fi
+"$ADB" -s "$SERIAL" shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+
+DOMAIN="${…:-app.github.dev}"
+cat <<TEXT
+
+The phone is running, with the app open.
+
+  Open it in your browser:
+    https://${CODESPACE_NAME:-<this-codespace>}-${WEB_PORT}.${DOMAIN}/vnc.html?autoconnect=1&resize=scale
+  (or: Ports tab → port ${WEB_PORT} → the globe icon; if ${WEB_PORT} is not listed: Forward a Port → ${WEB_PORT}).
+  The port can stay Private: only you can open it.
+
+  Mouse = finger; your keyboard types into the phone. The phone's buttons (back, home) are in the
+  emulator's side bar, or swipe from the bottom edge.
+
+  The app needs the server: in a SECOND terminal here run
+    bash phone-test.sh
+  and keep it open while you test (it puts the main Codespace's ports back when you press Enter).
+
+  Stop the phone when you are done:   bash android-emulator.sh --stop
+  A factory-new phone:                 bash android-emulator.sh --reset
+TEXT
+----- END /workspaces/sfuclass-android-builder/android-emulator.sh
+----- BEGIN /workspaces/sfuclass-android-builder/phone-test.sh (133 lines, sha256 …)
+#!/usr/bin/env bash
+# …
+# phone-test.sh — opens the main Codespace's server for your own emulator or phone
+# (Classroom Platform v12.1 · V12-22)
+#
+# The APKs of build-apk.sh talk to the main Codespace's server through its forwarded port 4000.
+# GitHub lets only you through a private port, in a browser — an app is refused. This script
+#
+#   1. makes port 4000 of the main Codespace public (5173, the web app, too when it is forwarded:
+#      links the app opens in the browser go there),
+#   2. checks that the server answers there with everything the app needs: the API, files (/s3)
+#      and the live connection (/socket.io),
+#   3. keeps the main Codespace awake while you test,
+#   4. and puts the ports back as they were when you press Enter (or Ctrl+C).
+#
+# Run in the builder Codespace, after bash build-apk.sh:
+#   bash phone-test.sh [main-codespace-name]
+#
+# While it waits: install app-development-release.apk (the main Codespace's android-apk folder:
+# right click → Download) on an emulator (drag the file onto its window) or a phone (open the
+# file; allow installing from this source once) and sign in with an account of that server.
+# Anyone who has the address can reach the development server while the port is public: do not
+# leave this running.
+# …
+set -uo pipefail
+export LC_ALL=C
+
+MAIN="${1:-}"
+case "$MAIN" in -h|--help) sed -n '2,25p' "$0"; exit 0 ;; -*) echo "Unknown option: $MAIN (see --help)" >&2; exit 2 ;; esac
+MAIN_REPO="${MAIN_REPO:-Goldenboypy/sfuclass_07}"
+MAIN_PATH="${MAIN_PATH:-/workspaces/sfuclass_07}"
+GH=(env -u GITHUB_TOKEN -u GH_TOKEN gh)
+stop() { echo; echo "STOPPED: $*"; exit 1; }
+TMP="$(mktemp -d)"
+PORTS_TO_RESTORE=()
+KEEPALIVE_PID=""
+
+cleanup() {
+  [ -n "$KEEPALIVE_PID" ] && kill "$KEEPALIVE_PID" 2>/dev/null
+  if [ "${#PORTS_TO_RESTORE[@]}" -gt 0 ]; then
+    if "${GH[@]}" codespace ports visibility "${PORTS_TO_RESTORE[@]}" -c "$MAIN" >/dev/null 2>&1; then
+      echo "Ports of the main Codespace back as they were: ${PORTS_TO_RESTORE[*]}"
+    else
+      echo "Could not put the ports back (${PORTS_TO_RESTORE[*]}): set them to Private in the main Codespace's Ports tab."
+    fi
+  fi
+  rm -rf -- "${TMP:?}"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+"${GH[@]}" codespace list --limit 1 >/dev/null 2>&1 || stop "the GitHub CLI has no access to your Codespaces: env -u GITHUB_TOKEN gh auth login -h github.com -s codespace -w"
+if [ -z "$MAIN" ]; then
+  mapfile -t found < <("${GH[@]}" codespace list --repo "$MAIN_REPO" --json name --jq '.[].name' 2>/dev/null | grep -v "^${CODESPACE_NAME:-none}$" || true)
+  case "${#found[@]}" in
+    0) stop "no Codespace of $MAIN_REPO found." ;;
+    1) MAIN="${found[0]}" ;;
+    *) stop "several Codespaces of $MAIN_REPO: name the one to use: bash phone-test.sh <codespace-name>" ;;
+  esac
+fi
+DOMAIN="${…:-app.github.dev}"
+API_URL="https://${MAIN}-4000.${DOMAIN}"
+echo "Main Codespace: $MAIN"
+
+"${GH[@]}" codespace ports -c "$MAIN" --json sourcePort,visibility --jq '.[] | "\(.sourcePort):\(.visibility)"' > "$TMP/ports.txt" 2>"$TMP/ports.log" \
+  || stop "the main Codespace's ports could not be read: $(tail -n 1 "$TMP/ports.log")"
+grep -q '^4000:' "$TMP/ports.txt" || stop "port 4000 is not forwarded in the main Codespace: its server is not running. Start it there, then run this again."
+
+# 4000 always; 5173 only when it is forwarded (a port that is not there makes GitHub refuse the change).
+to_open=()
+for port in 4000 5173; do
+  was="$(sed -n "s/^$port://p" "$TMP/ports.txt" | head -n 1)"
+  [ -n "$was" ] || continue
+  [ "$was" = public ] && continue
+  to_open+=("$port:public")
+  PORTS_TO_RESTORE+=("$port:$was")
+done
+if [ "${#to_open[@]}" -gt 0 ]; then
+  echo "Making ${to_open[*]%%:*} of the main Codespace public ..."
+  if ! "${GH[@]}" codespace ports visibility "${to_open[@]}" -c "$MAIN" >"$TMP/visibility.txt" 2>&1; then
+    tail -n 5 "$TMP/visibility.txt" | sed 's/^/  | /'
+    PORTS_TO_RESTORE=()
+    stop "GitHub refused to change the port visibility. Set port 4000 to Public in the main Codespace's Ports tab (right click → Port Visibility) for the test, and back to Private afterwards."
+  fi
+fi
+
+code=""
+for _ in 1 2 3 4 5 6; do
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/healthz" 2>/dev/null || true)"
+  [ "$code" = 200 ] && break
+  sleep 5
+done
+[ "$code" = 200 ] || stop "the server does not answer at $API_URL/healthz (HTTP ${code:-none}): start it in the main Codespace."
+case "$(curl -s --max-time 20 "$API_URL/__phone-gateway" 2>/dev/null || true)" in
+  *'"gateway"'*) ;;
+  *) stop "the server has no development gateway for phones: in the main Codespace run phone-gateway-install.sh, then restart the server." ;;
+esac
+storage="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/s3/minio/health/live" 2>/dev/null || true)"
+live="$(curl -s --max-time 20 "$API_URL/socket.io/?EIO=4&transport=polling" 2>/dev/null | head -c 12 || true)"
+echo "Server:           $API_URL — answers"
+if [ "$storage" = 200 ]; then echo "Files:            reachable"; else echo "Files:            NOT reachable (HTTP ${storage:-none}): start the containers in the main Codespace (npm run dev:infra); files will not send"; fi
+case "$live" in 0\{*) echo "Live connection:  reachable" ;; *) echo "Live connection:  NOT reachable: start the server with its realtime service (npm run dev -w @classroom/server); new messages arrive only after reopening a chat" ;; esac
+grep -q '^5173:' "$TMP/ports.txt" && echo "Web app:          https://${MAIN}-5173.${DOMAIN} (links the app opens in the browser)" \
+  || echo "Web app:          port 5173 is not forwarded; links the app opens in the browser will not load (the app itself does not need it)"
+
+# Keeps the main Codespace from stopping for inactivity while you test.
+( trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM
+  while true; do
+    "${GH[@]}" codespace ssh -c "$MAIN" -- true </dev/null >/dev/null 2>&1
+    sleep 240 &
+    wait $!
+  done ) </dev/null >/dev/null 2>&1 &
+KEEPALIVE_PID=$!
+
+cat <<TEXT
+
+Ready. The app can reach the server now.
+
+  The APK:   app-development-release.apk
+             in the main Codespace's Explorer: android-apk → right click → Download
+  Emulator:  Android Studio → Device Manager → start a device (Android 7 or newer; the APK runs
+             on x86_64 and arm64), then drag the APK onto the emulator window
+  Phone:     copy the APK to the phone, open it, allow installing from this source once
+  Sign in:   with an account of this development server (for example a demo account of
+             npm run db:seed other than the two test accounts in apps/mobile/e2e/.env, whose
+             chat the device tests reset)
+
+  Not possible against a Codespace: sound and video in Zones and calls. GitHub forwards web
+  traffic only, not the media ports; that needs a server with a public address.
+
+Press Enter when you are done: the ports go back to private.
+TEXT
+read -r _ || true
+----- END /workspaces/sfuclass-android-builder/phone-test.sh
+----- BEGIN /workspaces/sfuclass-android-builder/builder-device-tests-install.sh (887 lines, sha256 …)
+#!/usr/bin/env bash
+# …
+# builder-device-tests-install.sh — the builder repository's device tests on
+# GitHub Actions (Classroom Platform v12.1 · V12-22)
+#
+# Run in the builder Codespace, in the folder with build-apk.sh. It writes:
+#   device-tests.sh                       starts and follows a run (replaces the emulator-in-
+#                                         Codespace version: Codespaces have no /dev/kvm)
+#   ci/device-tests-run.sh                what the GitHub runner does: emulator, flows, report
+#   .github/workflows/device-tests.yml    the workflow (started only by device-tests.sh)
+#   device-tests-diagnose.sh              why flows failed: steps, messages, the sign-in probe
+# then commits them and pushes them (this repository holds no secrets; the
+# workflow must be on GitHub to be started). A workflow file can only be pushed
+# with the "workflow" permission: if it is missing, the script says the one
+# command that adds it, then run this again.
+#
+# Usage:  bash builder-device-tests-install.sh
+# …
+set -Eeuo pipefail
+export LC_ALL=C
+cd "$(dirname "${BASH_SOURCE[0]}")"
+[ -f build-apk.sh ] || { echo "Run this in the builder repository (the folder with build-apk.sh)." >&2; exit 2; }
+[ ! -d apps/mobile ] || { echo "This is the main repository; run it in the builder Codespace." >&2; exit 2; }
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "This folder is not a git repository." >&2; exit 2; }
+GH=(env -u GITHUB_TOKEN -u GH_TOKEN gh)
+STAMP="$(date +%Y%m%d-%H%M%S)"
+sha() { sha256sum "$1" | cut -d' ' -f1; }
+
+# device-tests.sh: the delivered emulator-in-Codespace version (or any earlier one) is replaced;
+# it is kept as device-tests.sh.before-<time> when it is not the delivered one.
+PREV_DEVICE_TESTS="…"
+
+write_0() {
+  mkdir -p "$(dirname 'device-tests.sh')"
+  cat > 'device-tests.sh.new' <<'BINST_EOF_0'
+#!/usr/bin/env bash
+# …
+# device-tests.sh — Android device tests on a GitHub runner (Classroom Platform
+# v12.1 · V12-22)
+#
+# Codespaces have no hardware virtualisation, so the emulator runs on a GitHub
+# Actions runner of this repository (.github/workflows/device-tests.yml with
+# ci/device-tests-run.sh). Run after bash build-apk.sh; this script:
+#
+#   1. builds the two extra APKs the tests need in /workspaces/classroom-app:
+#      the debug build's instrumented tests and the preview build (a second
+#      installation for the expired-session flow)
+#   2. reads the test data from the main Codespace's apps/mobile/e2e/.env and
+#      sets it as this repository's Actions secrets (values never shown)
+#   3. packs the APKs and the Maestro flows, encrypts them with a new random
+#      key (a one-run secret) and uploads them as a release asset — so even in
+#      a public repository nobody else can read them; the release and the key
+#      are deleted after the run
+#   4. makes sure the main Codespace's server answers (--open-ports makes ports
+#      4000 and 5173 public for the run and puts them back afterwards), starts
+#      the workflow, follows it, and keeps the main Codespace awake meanwhile
+#   5. brings the report back: /workspaces/device-tests-report.txt here, and
+#      with the screenshots of failed flows into the main Codespace:
+#      android-apk/device-tests-<time>/
+#
+# Usage (in the builder Codespace's terminal):
+#   bash device-tests.sh --open-ports              every cell, Android 14 (API 34)
+#   bash device-tests.sh --open-ports --api 29     another Android version (another matrix cell)
+#   bash device-tests.sh --open-ports --only offline-message   one flow on the release build
+#   bash device-tests.sh --open-ports <codespace-name>         a particular main Codespace
+#
+# Needs: the workflow and ci/ pushed to this repository (bash builder-device-tests-install.sh
+# does that), and the GitHub CLI login of build-apk.sh.
+# …
+set -Euo pipefail
+export LC_ALL=C
+
+API=34
+ONLY=""
+OPEN_PORTS=0
+MAIN=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --api) API="${2:-}"; shift 2 ;;
+    --only) ONLY="${2:-}"; shift 2 ;;
+    --open-ports) OPEN_PORTS=1; shift ;;
+    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
+    -*) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
+    *) MAIN="$1"; shift ;;
+  esac
+done
+case "$API" in ''|*[!0-9]*) echo "--api takes a number, for example 34." >&2; exit 2 ;; esac
+[ "$API" -ge 24 ] || { echo "The app needs Android 7 (API 24) or newer." >&2; exit 2; }
+case "$ONLY" in *[!a-z-]*) echo "--only takes a flow name such as offline-message." >&2; exit 2 ;; esac
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MAIN_REPO="${MAIN_REPO:-Goldenboypy/sfuclass_07}"
+MAIN_PATH="${MAIN_PATH:-/workspaces/sfuclass_07}"
+APP_DIR="/workspaces/classroom-app"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+LOGDIR="/workspaces/device-tests-logs/$STAMP"
+REPORT="/workspaces/device-tests-report.txt"
+mkdir -p "$LOGDIR"
+: > "$REPORT"
+
+GH=(env -u GITHUB_TOKEN -u GH_TOKEN gh)
+note() { printf '%s\n' "$*" | tee -a "$REPORT"; }
+stop() { note ""; note "STOPPED: $*"; note "Report: $REPORT"; exit 1; }
+TMP="$(mktemp -d)"
+( umask 077; : > "$TMP/.keep" )
+PORTS_TO_RESTORE=()
+TAG=""
+RUN_ID=""
+KEEPALIVE_PID=""
+REPO=""
+
+cleanup() {
+  [ -n "$KEEPALIVE_PID" ] && kill "$KEEPALIVE_PID" 2>/dev/null
+  if [ -n "$RUN_ID" ]; then
+    state="$("${GH[@]}" run view "$RUN_ID" -R "$REPO" --json status --jq .status 2>/dev/null || true)"
+    if [ -n "$state" ] && [ "$state" != completed ]; then
+      "${GH[@]}" run cancel "$RUN_ID" -R "$REPO" >/dev/null 2>&1 && echo "The workflow run was cancelled."
+    fi
+  fi
+  if [ -n "$TAG" ]; then
+    "${GH[@]}" release delete "$TAG" -R "$REPO" --cleanup-tag -y >/dev/null 2>&1 || echo "Could not delete the release $TAG (delete it under Releases)."
+    "${GH[@]}" secret delete DEVICE_TESTS_KEY -R "$REPO" >/dev/null 2>&1 || true
+  fi
+  if [ "${#PORTS_TO_RESTORE[@]}" -gt 0 ]; then
+    if "${GH[@]}" codespace ports visibility "${PORTS_TO_RESTORE[@]}" -c "$MAIN" >/dev/null 2>&1; then
+      echo "Ports of the main Codespace back as they were: ${PORTS_TO_RESTORE[*]}"
+    else
+      echo "Could not put the ports back (${PORTS_TO_RESTORE[*]}): set them in the main Codespace's Ports tab."
+    fi
+  fi
+  rm -rf -- "${TMP:?}"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+note "Classroom device tests (V12-22) — $STAMP"
+
+# …
+# What this needs
+# …
+APK_DIR="$APP_DIR/apps/mobile/android/app/build/outputs/apk"
+RELEASE_APK="$APK_DIR/development/release/app-development-release.apk"
+DEBUG_APK="$APK_DIR/development/debug/app-development-debug.apk"
+[ -f "$RELEASE_APK" ] && [ -f "$DEBUG_APK" ] || stop "no APKs from build-apk.sh here: run bash build-apk.sh first."
+grep -q 'E2E-RESULT' "$APP_DIR/apps/mobile/e2e/run.sh" 2>/dev/null || stop "the e2e runner in $APP_DIR is older than V12-22: install mobile-v12-22 in the main Codespace, then bash build-apk.sh."
+note "APKs from build-apk.sh: $(date -r "$RELEASE_APK" '+%Y-%m-%d %H:%M')"
+
+"${GH[@]}" codespace list --limit 1 >/dev/null 2>&1 || stop "the GitHub CLI has no access to your Codespaces: env -u GITHUB_TOKEN gh auth login -h github.com -s codespace -w"
+REPO="$(cd "$HERE" && "${GH[@]}" repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)"
+[ -n "$REPO" ] || stop "this folder is not the builder repository on GitHub ($HERE)."
+"${GH[@]}" workflow view device-tests.yml -R "$REPO" >/dev/null 2>&1 || stop "the workflow is not on GitHub yet: run bash builder-device-tests-install.sh (it commits and pushes it)."
+if [ -n "$(cd "$HERE" && git status --porcelain -- ci .github 2>/dev/null)" ]; then
+  stop "ci/ or .github/ has changes that are not pushed: the runner would use the pushed version. Run bash builder-device-tests-install.sh again."
+fi
+note "Builder repository: $REPO ($("${GH[@]}" repo view "$REPO" --json visibility --jq .visibility 2>/dev/null | tr 'A-Z' 'a-z'))."
+
+if [ -z "$MAIN" ]; then
+  mapfile -t found < <("${GH[@]}" codespace list --repo "$MAIN_REPO" --json name --jq '.[].name' 2>/dev/null | grep -v "^${CODESPACE_NAME:-none}$" || true)
+  case "${#found[@]}" in
+    0) stop "no Codespace of $MAIN_REPO found." ;;
+    1) MAIN="${found[0]}" ;;
+    *) stop "several Codespaces of $MAIN_REPO: name the one to test against: bash device-tests.sh --open-ports <codespace-name>" ;;
+  esac
+fi
+note "Main Codespace: $MAIN"
+
+# The server's port, checked before the long steps: the API listens on 4000 (the web on 5173 is
+# not needed by the device tests).
+ports_of_main() {
+  "${GH[@]}" codespace ports -c "$MAIN" --json sourcePort,visibility --jq '.[] | "\(.sourcePort):\(.visibility)"' > "$TMP/ports.txt" 2>>"$LOGDIR/remote.log"
+}
+if ports_of_main; then
+  if ! grep -q '^4000:' "$TMP/ports.txt"; then
+    note ""
+    note "Port 4000 is not forwarded in the main Codespace: its server is not running (it listens on 4000)."
+    note "Start the server there, then run this again."
+    stop "the server's port 4000 is not forwarded."
+  fi
+  note "Main Codespace ports: $(tr '\n' ' ' < "$TMP/ports.txt")"
+fi
+
+# …
+# 1. The extra APKs
+# …
+ENV_FILE="${CLASSROOM_ANDROID_DIR:-/workspaces/.classroom-android}/env.sh"
+[ -f "$ENV_FILE" ] || stop "no Android SDK set up ($ENV_FILE): run bash build-apk.sh first."
+set +u
+# shellcheck disable=SC1090
+. "$ENV_FILE"
+set -u
+DOMAIN="${…:-app.github.dev}"
+export API_URL="${API_URL:-https://${MAIN}-4000.${DOMAIN}}"
+export WEB_URL="${WEB_URL:-https://${MAIN}-5173.${DOMAIN}}"
+if [ -z "$ONLY" ]; then
+  echo "Gradle: the debug build's instrumented tests and the preview build (5–10 minutes) ..."
+  if ! (cd "$APP_DIR/apps/mobile/android" && ./gradlew --no-daemon -Pclassroom.debugSignedRelease=true :app:assembleDevelopmentDebugAndroidTest :app:assemblePreviewRelease) >"$LOGDIR/gradle.log" 2>&1; then
+    { grep -E '^e: |error:|What went wrong' "$LOGDIR/gradle.log" | grep -v '^> Task ' | head -n 30; tail -n 10 "$LOGDIR/gradle.log"; } | sed 's/^/  | /' | tee -a "$REPORT"
+    stop "the extra APKs could not be built (see $LOGDIR/gradle.log)."
+  fi
+fi
+TEST_APK="$(ls "$APK_DIR"/androidTest/development/debug/*.apk 2>/dev/null | head -n 1)"
+PREVIEW_APK="$APK_DIR/preview/release/app-preview-release.apk"
+
+# …
+# 2. The test data → Actions secrets (names only in the report)
+# …
+echo "Reading the test data from the main Codespace ..."
+"${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" >"$TMP/e2e.txt" 2>"$LOGDIR/remote.log" <<'REMOTE' || stop "the main Codespace could not be reached over gh codespace ssh (see $LOGDIR/remote.log)."
+set -euo pipefail
+cd "$1"
+echo '--ENV--'
+f=apps/mobile/e2e/.env
+if [ -f "$f" ]; then grep -E '^[[:space:]]*(export[[:space:]]+)?E2E_[A-Z_]+=' "$f" | base64 -w 76; fi
+echo '--END--'
+REMOTE
+tr -d '\r' < "$TMP/e2e.txt" | sed -n '/^--ENV--$/,/^--END--$/p' | sed '1d;$d' | base64 -d > "$TMP/e2e.env" 2>/dev/null
+rm -f "$TMP/e2e.txt"
+# NAME=value, read literally (as e2e/run.sh reads it); optional quotes around a value go.
+value_of() {
+  local name="$1" line value
+  line="$(grep -E "^[[:space:]]*(export[[:space:]]+)?$name=" "$TMP/e2e.env" | tail -n 1)" || return 1
+  value="${line#*=}"
+  value="${value%$'\r'}"
+  if [[ "$value" == \"*\" && ${#value} -ge 2 ]]; then value="${value:1:${#value}-2}"
+  elif [[ "$value" == \'*\' && ${#value} -ge 2 ]]; then value="${value:1:${#value}-2}"; fi
+  [ -n "$value" ] || return 1
+  printf '%s' "$value"
+}
+missing=()
+for name in E2E_EMAIL E2E_PASSWORD; do
+  value_of "$name" >/dev/null || missing+=("$name")
+done
+if [ "${#missing[@]}" -gt 0 ]; then
+  note ""
+  note "The main Codespace's apps/mobile/e2e/.env lacks ${missing[*]} (the test account every flow signs in with)."
+  note "There, once:  bash apps/mobile/e2e/setup-test-data.sh"
+  note "It asks for each value and says what it is for; only the account is required, flows whose"
+  note "other data is missing are skipped. Use test accounts."
+  stop "test data incomplete."
+fi
+echo "Setting the test data as Actions secrets of $REPO ..."
+set_names=()
+for name in E2E_EMAIL E2E_PASSWORD E2E_PEER E2E_PEER_EMAIL E2E_SPACE E2E_SPACE_ID E2E_ZONE_CODE E2E_PERSONA E2E_PERSONA_DEFAULT E2E_LINK_ORIGIN; do
+  if value_of "$name" > "$TMP/value" 2>/dev/null; then
+    "${GH[@]}" secret set "$name" -R "$REPO" < "$TMP/value" >/dev/null 2>>"$LOGDIR/secrets.log" || stop "the secret $name could not be set (see $LOGDIR/secrets.log)."
+    set_names+=("$name")
+  else
+    # Not in e2e/.env any more: an older value must not stay behind.
+    "${GH[@]}" secret delete "$name" -R "$REPO" >/dev/null 2>&1 || true
+  fi
+done
+rm -f "$TMP/value" "$TMP/e2e.env"
+note "Test data: ${set_names[*]} set as Actions secrets of $REPO (values not shown); flows needing the others are skipped."
+
+# …
+# 3. The encrypted bundle
+# …
+mkdir -p "$TMP/bundle/apks"
+cp "$RELEASE_APK" "$TMP/bundle/apks/development-release.apk"
+if [ -z "$ONLY" ]; then
+  [ -f "$PREVIEW_APK" ] && [ -n "$TEST_APK" ] || stop "the preview APK or the instrumented-test APK is missing after the Gradle build."
+  cp "$DEBUG_APK" "$TMP/bundle/apks/development-debug.apk"
+  cp "$TEST_APK" "$TMP/bundle/apks/development-debug-androidTest.apk"
+  cp "$PREVIEW_APK" "$TMP/bundle/apks/preview-release.apk"
+fi
+tar -C "$APP_DIR/apps/mobile" --exclude='e2e/.env' --exclude='e2e/.output' -cf - e2e | tar -C "$TMP/bundle" -xf -
+printf 'BUNDLE_STAMP=%q\nAPI_URL=%q\n' "$STAMP" "$API_URL" > "$TMP/bundle/meta.env"
+tar -C "$TMP/bundle" -czf "$TMP/bundle.tgz" .
+( umask 077; openssl rand -base64 48 | tr -d '\n' > "$TMP/key" )
+openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass file:"$TMP/key" -in "$TMP/bundle.tgz" -out "$TMP/bundle.tgz.enc" || stop "the bundle could not be encrypted."
+"${GH[@]}" secret set DEVICE_TESTS_KEY -R "$REPO" < "$TMP/key" >/dev/null 2>>"$LOGDIR/secrets.log" || stop "the one-run key could not be set as a secret."
+rm -f "$TMP/key" "$TMP/bundle.tgz"
+TAG="device-tests-$STAMP"
+echo "Uploading the encrypted bundle ($(du -h "$TMP/bundle.tgz.enc" | cut -f1)) ..."
+"${GH[@]}" release create "$TAG" "$TMP/bundle.tgz.enc" -R "$REPO" --prerelease \
+  --title "Device tests $STAMP (encrypted, deleted after the run)" \
+  --notes "Encrypted test bundle of one device-tests.sh run; deleted when the run ends." >/dev/null 2>"$LOGDIR/release.log" \
+  || { TAG=""; stop "the release could not be created (see $LOGDIR/release.log)."; }
+
+# …
+# 4. The server, the workflow
+# …
+health() { curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/healthz" 2>/dev/null || true; }
+code="$(health)"
+if [ "$code" != 200 ] && [ "$OPEN_PORTS" = 1 ]; then
+  ports_of_main || true
+  # 4000 (the API) always; 5173 (the web) only when it is forwarded — a port that is not there
+  # makes GitHub refuse the whole change.
+  to_open=()
+  for port in 4000 5173; do
+    was="$(sed -n "s/^$port://p" "$TMP/ports.txt" | head -n 1)"
+    [ "$port" = 4000 ] || [ -n "$was" ] || continue
+    [ "$was" = public ] && continue
+    to_open+=("$port:public")
+    [ -n "$was" ] && PORTS_TO_RESTORE+=("$port:$was")
+  done
+  if [ "${#to_open[@]}" -gt 0 ]; then
+    echo "Making ${to_open[*]%%:*} of the main Codespace public for this run ..."
+    if ! "${GH[@]}" codespace ports visibility "${to_open[@]}" -c "$MAIN" >"$TMP/visibility.txt" 2>&1; then
+      cat "$TMP/visibility.txt" >> "$LOGDIR/remote.log"
+      note ""
+      note "GitHub refused to change the port visibility:"
+      tail -n 5 "$TMP/visibility.txt" | sed 's/^/  | /' | tee -a "$REPORT"
+      PORTS_TO_RESTORE=()
+      stop "make port 4000 public in the main Codespace's Ports tab (right click → Port Visibility → Public), then run this again without --open-ports."
+    fi
+    note "Public for this run: ${to_open[*]%%:*}${PORTS_TO_RESTORE[*]:+ (put back afterwards: ${PORTS_TO_RESTORE[*]})}."
+  fi
+  for _ in 1 2 3 4 5 6; do code="$(health)"; [ "$code" = 200 ] && break; sleep 5; done
+fi
+if [ "$code" != 200 ]; then
+  note ""
+  note "The server is not reachable at $API_URL/healthz (HTTP ${code:-none})."
+  note "In the main Codespace: start the server and make port 4000 public, or run this script with"
+  note "--open-ports, which does that for the run and puts it back afterwards."
+  stop "server not reachable."
+fi
+note "Server: $API_URL answers /healthz."
+
+# Keeps the main Codespace from stopping for inactivity while the runner uses its server.
+( while true; do "${GH[@]}" codespace ssh -c "$MAIN" -- true >/dev/null 2>&1; sleep 240; done ) &
+KEEPALIVE_PID=$!
+
+echo "Starting the workflow ..."
+started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+"${GH[@]}" workflow run device-tests.yml -R "$REPO" -f tag="$TAG" -f api="$API" -f only="$ONLY" >>"$LOGDIR/workflow.log" 2>&1 || stop "the workflow could not be started (see $LOGDIR/workflow.log)."
+for _ in $(seq 1 30); do
+  RUN_ID="$("${GH[@]}" run list -R "$REPO" --workflow device-tests.yml --event workflow_dispatch --limit 10 --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$started\")] | last | .databaseId // empty" 2>/dev/null || true)"
+  [ -n "$RUN_ID" ] && break
+  sleep 4
+done
+[ -n "$RUN_ID" ] || stop "the workflow run did not appear (see the Actions tab of $REPO)."
+note "Workflow run: https://github.com/$REPO/actions/runs/$RUN_ID (an hour or more for every cell)"
+"${GH[@]}" run watch "$RUN_ID" -R "$REPO" --interval 60 --exit-status >"$LOGDIR/watch.log" 2>&1
+conclusion="$("${GH[@]}" run view "$RUN_ID" -R "$REPO" --json conclusion --jq .conclusion 2>/dev/null || echo unknown)"
+
+# …
+# 5. The report
+# …
+mkdir -p "$TMP/result"
+if "${GH[@]}" run download "$RUN_ID" -R "$REPO" -n device-tests-report -D "$TMP/result" >>"$LOGDIR/workflow.log" 2>&1 && [ -f "$TMP/result/report.txt" ]; then
+  note ""
+  sed 's/^/  /' "$TMP/result/report.txt" | tee -a "$REPORT"
+  cp -r "$TMP/result" "$LOGDIR/result"
+else
+  note ""
+  note "No report came back from the runner; its log: gh run view $RUN_ID -R $REPO --log-failed"
+  "${GH[@]}" run view "$RUN_ID" -R "$REPO" --log-failed 2>/dev/null | tail -n 30 | grep -Ev 'E2E_PASSWORD|E2E_EMAIL' | sed 's/^/  | /' | tee -a "$REPORT"
+fi
+note ""
+note "Workflow: $conclusion — https://github.com/$REPO/actions/runs/$RUN_ID"
+
+mkdir -p "$TMP/pack"
+cp "$REPORT" "$TMP/pack/"
+[ -d "$TMP/result" ] && (cd "$TMP/result" && find . -type f -name '*.png' -exec cp --parents {} "$TMP/pack/" \;) 2>/dev/null
+DEST="android-apk/device-tests-$STAMP"
+echo "Copying the report into the main Codespace ..."
+{
+  printf '%s\n' 'set -euo pipefail' \
+    'mkdir -p "$1/android-apk" && printf "*\n" > "$1/android-apk/.gitignore"' \
+    'mkdir -p "$1/$2" && base64 -d | tar -xzf - -C "$1/$2"; echo copied-ok; exit 0'
+  tar -czf - -C "$TMP/pack" . | base64 -w 76
+} | "${GH[@]}" codespace ssh -c "$MAIN" -- bash -s -- "$MAIN_PATH" "$DEST" >"$TMP/back.txt" 2>>"$LOGDIR/remote.log" || true
+if tr -d '\r' < "$TMP/back.txt" | grep -qx copied-ok; then echo "In the main Codespace: $MAIN_PATH/$DEST/"; else echo "Copying back failed; the report is here: $REPORT"; fi
+[ "$conclusion" = success ] && echo "Device tests: passed." || { echo "Device tests: something failed (see above)."; exit 1; }
+BINST_EOF_0
+  chmod 755 'device-tests.sh.new'
+}
+
+write_1() {
+  mkdir -p "$(dirname 'ci/device-tests-run.sh')"
+  cat > 'ci/device-tests-run.sh.new' <<'BINST_EOF_1'
+#!/usr/bin/env bash
+# …
+# ci/device-tests-run.sh — runs on the GitHub runner of .github/workflows/device-tests.yml
+# (Classroom Platform v12.1 · V12-22). Not meant to be run by hand.
+#
+#   fetch   downloads the release asset device-tests.sh uploaded and decrypts it with the
+#           one-run key DEVICE_TESTS_KEY: … APKs, the Maestro flows (apps/mobile/e2e) and the
+#           server address
+#   run     starts an Android emulator and runs the cells:
+#             0. a sign-in probe: the sign-in flow once, then what the screen shows (a
+#                screenshot and its texts) and the app's log lines (probe-*.txt, probe-screen.png);
+#                and the chat partner (E2E_PEER_EMAIL) signs in once in the preview build, so it has
+#                its keys for encrypted chats; that app is removed again afterwards
+#             1. the debug build's instrumented tests (am instrument)
+#             2. the release build: every Maestro flow
+#             3. expired-session, with the preview build as a second installation
+#             4. the release build on a small phone screen and on a tablet screen (smoke)
+#           and writes device-tests-out/: report.txt and the screenshots of failed flows
+#
+# The test data comes in as environment variables (repository secrets); the password and the
+# email are taken out of every log this writes.
+# …
+set -Euo pipefail
+export LC_ALL=C
+
+WORK="$PWD/device-tests-work"
+BUNDLE="$WORK/bundle"
+OUTDIR="$PWD/device-tests-out"
+REPORT="$OUTDIR/report.txt"
+
+note() { printf '%s\n' "$*" | tee -a "$REPORT"; }
+fail() { note "STOPPED: $*"; exit 1; }
+
+fetch() {
+  mkdir -p "$WORK" "$OUTDIR"
+  : "${TAG:?}" "${DEVICE_TESTS_KEY:… DEVICE_TESTS_KEY secret is missing}"
+  gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p 'bundle.tgz.enc' -D "$WORK" --clobber || fail "the release $TAG has no bundle.tgz.enc."
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:DEVICE_TESTS_KEY -in "$WORK/bundle.tgz.enc" -out "$WORK/bundle.tgz" || fail "the bundle could not be decrypted (DEVICE_TESTS_KEY does not match)."
+  mkdir -p "$BUNDLE"
+  tar -xzf "$WORK/bundle.tgz" -C "$BUNDLE" || fail "the bundle could not be unpacked."
+  rm -f "$WORK/bundle.tgz.enc" "$WORK/bundle.tgz"
+  ls -l "$BUNDLE/apks"
+}
+
+run() {
+  mkdir -p "$OUTDIR"
+  : > "$REPORT"
+  local api="${API_LEVEL:-34}"
+  case "$api" in ''|*[!0-9]*) fail "API level must be a number." ;; esac
+  # shellcheck disable=SC1091
+  . "$BUNDLE/meta.env"
+  note "Classroom device tests (V12-22) — bundle $BUNDLE_STAMP, Android API $api, GitHub runner"
+
+  local missing=() name
+  for name in E2E_EMAIL E2E_PASSWORD; do
+    [ -n "${!name:-}" ] || missing+=("$name")
+  done
+  [ "${#missing[@]}" -eq 0 ] || fail "test data secrets missing: ${missing[*]} (device-tests.sh sets them)."
+
+  local code
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/healthz" || true)"
+  [ "$code" = 200 ] || fail "the server at $API_URL/healthz answered HTTP ${code:-none}: is it running, are ports 4000 and 5173 public?"
+  note "Server: $API_URL answers /healthz."
+
+  # --- Java, SDK, emulator, Maestro …
+  export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+  export PATH="$JAVA_HOME/bin:$PATH"
+  export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+  local sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+  local avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+  [ -x "$sdkmanager" ] || fail "no sdkmanager in $ANDROID_HOME on this runner."
+  local image="system-images;android-$api;google_apis;x86_64"
+  yes 2>/dev/null | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+  "$sdkmanager" --install "emulator" "platform-tools" "$image" > "$OUTDIR/sdkmanager.log" 2>&1 || fail "the emulator or the system image could not be installed."
+  export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+  export ANDROID_AVD_HOME="$WORK/avd"
+  mkdir -p "$ANDROID_AVD_HOME"
+  echo no | "$avdmanager" create avd -n classroom -k "$image" -d pixel_6 --force > "$OUTDIR/avd.log" 2>&1 || fail "the emulator profile could not be created."
+  printf 'hw.ramSize=4096\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/classroom.avd/config.ini"
+
+  local maestro_version="${MAESTRO_VERSION:-1.40.0}"
+  curl -fsSL --retry 3 -o "$WORK/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$maestro_version/maestro.zip" || fail "Maestro $maestro_version could not be downloaded."
+  unzip -q -o "$WORK/maestro.zip" -d "$WORK"
+  export PATH="$WORK/maestro/bin:$PATH"
+  export MAESTRO_CLI_NO_ANALYTICS=1 … MAESTRO_DISABLE_UPDATE_CHECK=true
+
+  export ANDROID_SERIAL=emulator-5554
+  adb start-server >/dev/null 2>&1
+  emulator -avd classroom -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on -memory 4096 > "$OUTDIR/emulator.log" 2>&1 &
+  local emu=$!
+  trap 'adb emu kill >/dev/null 2>&1 || kill '"$emu"' 2>/dev/null' EXIT
+  local booted=no
+  for _ in $(seq 1 120); do
+    kill -0 "$emu" 2>/dev/null || break
+    [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { booted=yes; break; }
+    sleep 5
+  done
+  [ "$booted" = yes ] || fail "the emulator did not start (see emulator.log)."
+  for key in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$key" 0 >/dev/null 2>&1; done
+  note "Emulator: Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $api), Pixel 6 profile, Maestro $maestro_version."
+
+  # --- the cells …
+  RESULTS=()
+  FAILED_ANY=0
+  local apks="$BUNDLE/apks" e2e="$BUNDLE/e2e"
+
+  if [ -z "${ONLY:-}" ]; then
+    # 1. Instrumented tests of the debug build.
+    adb install -r "$apks/development-debug.apk" > "$OUTDIR/install.log" 2>&1
+    adb install -r "$apks/development-debug-androidTest.apk" >> "$OUTDIR/install.log" 2>&1
+    adb shell am instrument -w -r com.classroom.app.dev.test/androidx.test.runner.AndroidJUnitRunner > "$OUTDIR/instrumented.log" 2>&1
+    local summary
+    summary="$(grep -E '^OK \(|^FAILURES!!!|^Tests run:' "$OUTDIR/instrumented.log" | tr -d '\r' | tr '\n' ' ')"
+    if grep -q '^OK (' "$OUTDIR/instrumented.log"; then cell "instrumented tests (debug build)" "passed: ${summary% }"
+    else cell "instrumented tests (debug build)" "FAILED: ${summary:-no result} (see instrumented.log)"; fi
+    adb uninstall com.classroom.app.dev.test >/dev/null 2>&1
+    adb uninstall com.classroom.app.dev >/dev/null 2>&1
+  fi
+
+  # 2. The release build, every flow (or the one asked for).
+  adb install -r "$apks/development-release.apk" >> "$OUTDIR/install.log" 2>&1 || fail "the release APK could not be installed."
+  probe "$e2e"
+  peer_setup "$e2e" "$apks"
+  if [ -n "${ONLY:-}" ]; then
+    flows release "$e2e" --only "$ONLY"
+  else
+    flows release "$e2e"
+    # 3. The expired session, with the preview build as the second installation (only for this
+    #    flow: both builds open classroom:// links).
+    if adb install -r "$apks/preview-release.apk" >> "$OUTDIR/install.log" 2>&1; then
+      APP_ID_SECOND=com.classroom.app.preview flows release-expired-session "$e2e" --only expired-session
+      adb uninstall com.classroom.app.preview >/dev/null 2>&1
+    else
+      cell release-expired-session "did not run: the preview APK could not be installed"
+    fi
+    # 4. Screen sizes.
+    adb shell wm size 720x1280 >/dev/null; adb shell wm density 320 >/dev/null
+    flows release-small-screen "$e2e" --smoke
+    adb shell wm size 1600x2560 >/dev/null; adb shell wm density 320 >/dev/null
+    flows release-tablet-screen "$e2e" --smoke
+    adb shell wm size reset >/dev/null; adb shell wm density reset >/dev/null
+  fi
+
+  # --- report …
+  # Maestro's screenshots of steps that passed are not needed; the probe's screen stays.
+  find "$OUTDIR" -path '*/.maestro/*' -type f -name '*.png' ! -name '*❌*' -delete 2>/dev/null
+  redact "$OUTDIR"
+  note ""
+  note "Device matrix cell: emulator, Android API $api, Pixel 6 profile (GitHub runner)"
+  local r
+  for r in "${RESULTS[@]}"; do note "  ${r%%|*}: ${r#*|}"; done
+  note ""
+  note "The debug build runs its instrumented tests here; its Maestro flows need Metro and the source"
+  note "tree. Not covered by an emulator: push notifications (need Firebase), audio interruptions by"
+  note "calls, low storage, speed on mid-range phones (real devices, V11-45)."
+  {
+    echo "### Device tests — Android API $api"
+    for r in "${RESULTS[@]}"; do echo "- **${r%%|*}**: ${r#*|}"; done
+  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  [ "$FAILED_ANY" = 0 ]
+}
+
+cell() { RESULTS+=("$1|$2"); case "$2" in passed*) ;; *) FAILED_ANY=1 ;; esac; }
+
+# The chat partner signs in once in an app (the preview build, a second installation), which
+# creates and publishes its keys for encrypted chats; the encrypted-chat flows need them. The app
+# is removed again: expired-session installs it fresh later.
+peer_setup() {
+  local e2e="$1" apks="$2" app=com.classroom.app.preview
+  [ -n "${E2E_PEER_EMAIL:-}" ] && [ -f "$apks/preview-release.apk" ] || return 0
+  echo "Chat partner: one sign-in in the app ..."
+  adb install -r "$apks/preview-release.apk" >> "$OUTDIR/install.log" 2>&1 || { cell "chat partner setup" "did not run: the preview APK could not be installed"; return; }
+  if (cd "$e2e/.." && maestro --device emulator-5554 test -e APP_ID="$app" -e E2E_EMAIL="$E2E_PEER_EMAIL" \
+        -e E2E_PASSWORD=… -e E2E_FRESH=0 --debug-output "$OUTDIR/peer-setup" e2e/subflows/ensure-signed-in.yaml) > "$OUTDIR/peer-setup.log" 2>&1; then
+    # Signed in: a moment in front for the keys to be published.
+    sleep 20
+    cell "chat partner setup" "passed: signed in once, keys published"
+  else
+    cell "chat partner setup" "FAILED: the chat partner could not sign in (see peer-setup.log)"
+  fi
+  adb shell pm clear "$app" >/dev/null 2>&1
+  adb uninstall "$app" >/dev/null 2>&1
+}
+
+# The sign-in flow once on a fresh installation, then what is on the screen 45 seconds after
+# "Enter" (the flow's wait): a screenshot, the texts the screen shows and the app's log lines.
+# Not a cell of its own; it tells why sign-in does or does not reach the home screen.
+probe() {
+  local e2e="$1"
+  echo "Probe: sign-in, then the screen ..."
+  adb logcat -c >/dev/null 2>&1
+  (cd "$e2e/.." && APP_ID=com.classroom.app.dev bash e2e/run.sh --platform android --only sign-in --output "$OUTDIR/probe") > "$OUTDIR/probe-run.log" 2>&1
+  adb exec-out screencap -p > "$OUTDIR/probe-screen.png" 2>/dev/null || rm -f "$OUTDIR/probe-screen.png"
+  # The texts on the screen (text and content-desc of every element).
+  if adb shell uiautomator dump /sdcard/probe-ui.xml >/dev/null 2>&1 && adb pull /sdcard/probe-ui.xml "$WORK/probe-ui.xml" >/dev/null 2>&1; then
+    python3 - "$WORK/probe-ui.xml" > "$OUTDIR/probe-ui.txt" <<'PY'
+import re, sys, html
+xml = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+seen = []
+for attr in re.findall(r'(?:text|content-desc)="([^"]*)"', xml):
+    value = html.unescape(attr).strip()
+    if value and value not in seen:
+        seen.append(value)
+print('Texts on the screen after the sign-in attempt:')
+for value in seen:
+    print('  ' + value[:200])
+PY
+  else
+    echo "The screen's texts could not be read (uiautomator dump failed)." > "$OUTDIR/probe-ui.txt"
+  fi
+  # The app's own log lines: JavaScript (ReactNativeJS), crashes, network errors; lines that could
+  # carry a token or the password are left out.
+  adb logcat -d -v time 2>/dev/null | grep -E 'ReactNativeJS|ReactNative|AndroidRuntime|FATAL|com\.classroom|okhttp|SSL|Network|Unable to resolve' | grep -viE 'bearer |authorization|refresh_?token|access_?token|cookie|password' | tail -n 300 > "$OUTDIR/probe-logcat.txt"
+  # The app as it was: the cells after this start from the same installation.
+  adb shell am force-stop com.classroom.app.dev >/dev/null 2>&1
+}
+
+flows() {
+  local name="$1" e2e="$2"; shift 2
+  local log="$OUTDIR/flows-$name.log" rc line passed failed skipped shown
+  echo "Maestro: $name ..."
+  (cd "$e2e/.." && APP_ID=com.classroom.app.dev bash e2e/run.sh --platform android --output "$OUTDIR/$name" "$@") > "$log" 2>&1
+  rc=$?
+  line="$(grep '^E2E-RESULT ' "$log" | tail -n 1)"
+  if [ -z "$line" ]; then cell "$name" "did not run (see flows-$name.log)"; return; fi
+  passed="$(sed -n 's/.* passed=\([^ ]*\) failed=.*/\1/p' <<< "$line")"
+  failed="$(sed -n 's/.* failed=\([^ ]*\) skipped=.*/\1/p' <<< "$line")"
+  # The skipped flows with their reasons ("join-room (needs E2E_ZONE_CODE in e2e/.env)").
+  # expired-session runs as its own step (with the second installation), so it is not listed here.
+  skipped="$(sed -n 's/^Skipped: //p' "$log" | grep -v '^expired-session (APP_ID_SECOND' | paste -sd ';' - | sed 's/;/; /g')"
+  shown="${passed:-none}"
+  if [ "$rc" = 0 ] && [ -z "$failed" ]; then
+    cell "$name" "passed: ${shown//,/, }${skipped:+ · skipped: $skipped}"
+  else
+    cell "$name" "FAILED: ${failed//,/, } · passed: ${shown//,/, }${skipped:+ · skipped: $skipped}"
+  fi
+}
+
+# The password and the email of the test account never stay in a log.
+redact() {
+  local file
+  while IFS= read -r -d '' file; do
+    perl -i -pe 'BEGIN { @s = grep { length } map { quotemeta } @ENV{qw(E2E_PASSWORD E2E_EMAIL E2E_PEER_EMAIL)} } for my $s (@s) { s/$s/[redacted]/g }' "$file" 2>/dev/null || true
+  done < <(find "$1" -type f \( -name '*.log' -o -name '*.txt' -o -name '*.json' -o -name '*.yaml' \) -print0)
+}
+
+case "${1:-}" in
+  fetch) fetch ;;
+  run) run ;;
+  *) echo "Usage: bash ci/device-tests-run.sh fetch|run (from .github/workflows/device-tests.yml)" >&2; exit 2 ;;
+esac
+BINST_EOF_1
+  chmod 755 'ci/device-tests-run.sh.new'
+}
+
+write_2() {
+  mkdir -p "$(dirname '.github/workflows/device-tests.yml')"
+  cat > '.github/workflows/device-tests.yml.new' <<'BINST_EOF_2'
+# .github/workflows/device-tests.yml — Android device tests on a GitHub runner (V12-22)
+#
+# Started by device-tests.sh in this repository's Codespace, never by a push: it uploads the
+# APKs and the Maestro flows as an encrypted release asset, sets the test data as secrets and
+# dispatches this workflow. The runner starts an Android emulator (hardware accelerated) and
+# runs ci/device-tests-run.sh; the report and the screenshots of failed flows come back as the
+# artifact "device-tests-report".
+name: device-tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag holding the encrypted test bundle (made by device-tests.sh)
+        required: true
+      api:
+        description: Android API level of the emulator
+        required: true
+        default: "34"
+      only:
+        description: One flow only, on the release build (empty = every cell)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: device-tests
+  cancel-in-progress: false
+
+jobs:
+  device-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Hardware acceleration for the emulator
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::This runner has no /dev/kvm, so the Android emulator cannot run here."
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: The test bundle
+        env:
+          GH_TOKEN: … github.token }}
+          TAG: ${{ inputs.tag }}
+          DEVICE_TESTS_KEY: … secrets.DEVICE_TESTS_KEY }}
+        run: bash ci/device-tests-run.sh fetch
+
+      - name: Device tests
+        env:
+          API_LEVEL: ${{ inputs.api }}
+          ONLY: ${{ inputs.only }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: … secrets.E2E_PASSWORD }}
+          E2E_PEER: ${{ secrets.E2E_PEER }}
+          E2E_PEER_EMAIL: ${{ secrets.E2E_PEER_EMAIL }}
+          E2E_SPACE: ${{ secrets.E2E_SPACE }}
+          E2E_SPACE_ID: ${{ secrets.E2E_SPACE_ID }}
+          E2E_ZONE_CODE: ${{ secrets.E2E_ZONE_CODE }}
+          E2E_PERSONA: ${{ secrets.E2E_PERSONA }}
+          E2E_PERSONA_DEFAULT: ${{ secrets.E2E_PERSONA_DEFAULT }}
+          E2E_LINK_ORIGIN: ${{ secrets.E2E_LINK_ORIGIN }}
+        run: bash ci/device-tests-run.sh run
+[… 187 more lines not shown]
+----- END /workspaces/sfuclass-android-builder/builder-device-tests-install.sh
+----- BEGIN /workspaces/sfuclass-android-builder/device-tests-diagnose.sh (116 lines, sha256 …)
+#!/usr/bin/env bash
+# …
+# device-tests-diagnose.sh — why the Maestro flows of the last device-tests run failed
+# (Classroom Platform v12.1 · V12-22). Run in the builder Codespace after device-tests.sh.
+#
+# Reads the report the runner sent back (/workspaces/device-tests-logs/<time>/result/) and writes
+# device-tests-diagnose.txt next to this script: per failed flow the step Maestro stopped at and
+# its message, the end of Maestro's output, the screenshots taken, and the end of the install and
+# emulator logs. The runner already removed the test password and email from these logs; lines that
+# look like keys or tokens are left out here as well.
+#
+# Usage:  bash device-tests-diagnose.sh            the last run
+#         bash device-tests-diagnose.sh <time>     a particular one (a folder name in device-tests-logs)
+# …
+set -uo pipefail
+export LC_ALL=C
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUTFILE="$HERE/device-tests-diagnose.txt"
+BASE=/workspaces/device-tests-logs
+RUN="${1:-$(ls -1 "$BASE" 2>/dev/null | sort | tail -n 1)}"
+RESULT="$BASE/$RUN/result"
+[ -n "$RUN" ] && [ -d "$RESULT" ] || { echo "No result of a device-tests run found in $BASE." >&2; exit 1; }
+SECRETS=…}|sk_(live|test)_[0-9A-Za-z]+|PRIVATE KEY|xox[abprs]-[0-9A-Za-z-]+|ghp_[0-9A-Za-z]{20,}|github_pat_|gho_[0-9A-Za-z]{20,}|E2E_PASSWORD=…
+clean() { grep -Ev "$SECRETS" | cut -c1-300; }
+
+{
+  echo "device-tests diagnosis — run $RUN"
+  echo
+  echo "== Report"
+  clean < "$RESULT/report.txt"
+  for log in "$RESULT"/flows-*.log; do
+    [ -f "$log" ] || continue
+    cell="$(basename "$log" .log)"; cell="${cell#flows-}"
+    echo
+    echo "…"
+    echo "== Cell $cell: run.sh output (first 40 and last 60 lines)"
+    head -n 40 "$log" | clean
+    echo "  ..."
+    tail -n 60 "$log" | clean
+    # Per flow: the failed step from Maestro's command record, and the end of its log.
+    for dir in "$RESULT/$cell"/*/; do
+      [ -d "$dir" ] || continue
+      flow="$(basename "$dir")"
+      echo
+      echo "-- $cell / $flow"
+      node - "$dir" <<'JS' | clean
+const fs = require('fs');
+const path = require('path');
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+  e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+const files = walk(process.argv[2]).filter((f) => /^commands.*\.json$/.test(path.basename(f))).sort();
+let found = false;
+for (const file of files) {
+  let data;
+  try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { console.log(`  ${path.basename(file)}: unreadable (${e.message})`); continue; }
+  const items = Array.isArray(data) ? data : (data && data.commands) || [];
+  let done = 0;
+  for (const item of items) {
+    const meta = (item && item.metadata) || {};
+    if (meta.status === 'COMPLETED') done += 1;
+    if (meta.status === 'FAILED' || meta.status === 'WARNED') {
+      found = true;
+      const cmd = (item && item.command) || {};
+      const key = Object.keys(cmd)[0] || '?';
+      console.log(`  ${meta.status} at step ${done + 1}: ${key} ${JSON.stringify(cmd[key] || {}).slice(0, 240)}`);
+      const msg = meta.error && (meta.error.message || meta.error);
+      if (msg) console.log(`  message: ${String(msg).slice(0, 400)}`);
+    }
+  }
+  console.log(`  (${path.basename(file)}: ${done} steps completed)`);
+}
+if (!found) console.log('  no failed step recorded in the command files');
+JS
+      # What the screen showed when the flow failed (e2e/run.sh saves it on Android).
+      [ -f "$dir/after-failure.txt" ] && clean < "$dir/after-failure.txt" | sed 's/^/  /'
+      f="$(find "$dir" -type f -name 'maestro.log' 2>/dev/null | head -n 1)"
+      if [ -n "$f" ]; then
+        echo "  end of maestro.log (errors and warnings):"
+        grep -E 'ERROR|WARN|Exception|failed|Failed' "$f" | tail -n 20 | clean | sed 's/^/    /'
+      fi
+      shots="$(find "$dir" -type f -name '*.png' 2>/dev/null)"
+      echo "  screenshots: $(printf '%s' "$shots" | grep -c . ) $(printf '%s\n' "$shots" | sed "s#^$RESULT/##" | head -n 2 | tr '\n' ' ')"
+    done
+  done
+  if [ -f "$RESULT/probe-ui.txt" ]; then
+    echo
+    echo "…"
+    echo "== Sign-in probe: what the screen shows 45 seconds after Enter"
+    clean < "$RESULT/probe-ui.txt"
+    [ -f "$RESULT/probe-screen.png" ] && echo "  (screenshot: probe-screen.png — in the main Codespace's android-apk/device-tests-$RUN/)"
+    echo
+    echo "== App crashes (Android's crash buffer; the probe, then the whole run)"
+    for f in probe-crash.txt crash.txt; do
+      if [ -s "$RESULT/$f" ]; then echo "-- $f"; grep -vE '^-+ beginning of' "$RESULT/$f" | head -n 60 | clean; fi
+    done
+    [ -s "$RESULT/probe-crash.txt" ] || [ -s "$RESULT/crash.txt" ] || echo "  none recorded"
+    echo
+    echo "== Sign-in probe: the app's log lines (last 80)"
+    tail -n 80 "$RESULT/probe-logcat.txt" 2>/dev/null | clean
+    echo
+    echo "== Sign-in probe: Maestro's output"
+    tail -n 30 "$RESULT/probe-run.log" 2>/dev/null | clean
+  fi
+  for f in install.log instrumented.log emulator.log avd.log sdkmanager.log; do
+    [ -f "$RESULT/$f" ] || continue
+    echo
+    echo "== $f (last 15 lines)"
+    tail -n 15 "$RESULT/$f" | clean
+  done
+  echo
+  echo "== Files that came back"
+  (cd "$RESULT" && find . -type f | sort | head -n 80)
+} > "$OUTFILE" 2>&1
+
+echo "Written: $OUTFILE ($(wc -l < "$OUTFILE") lines)."
+echo "Show it with:  cat device-tests-diagnose.txt"
+----- END /workspaces/sfuclass-android-builder/device-tests-diagnose.sh
+----- BEGIN /workspaces/sfuclass-android-builder/.github/workflows/device-tests.yml (81 lines, sha256 …)
+# .github/workflows/device-tests.yml — Android device tests on a GitHub runner (V12-22)
+#
+# Started by device-tests.sh in this repository's Codespace, never by a push: it uploads the
+# APKs and the Maestro flows as an encrypted release asset, sets the test data as secrets and
+# dispatches this workflow. The runner starts an Android emulator (hardware accelerated) and
+# runs ci/device-tests-run.sh; the report and the screenshots of failed flows come back as the
+# artifact "device-tests-report".
+name: device-tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag holding the encrypted test bundle (made by device-tests.sh)
+        required: true
+      api:
+        description: Android API level of the emulator
+        required: true
+        default: "34"
+      only:
+        description: One flow only, on the release build (empty = every cell)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: device-tests
+  cancel-in-progress: false
+
+jobs:
+  device-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Hardware acceleration for the emulator
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::This runner has no /dev/kvm, so the Android emulator cannot run here."
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: The test bundle
+        env:
+          GH_TOKEN: … github.token }}
+          TAG: ${{ inputs.tag }}
+          DEVICE_TESTS_KEY: … secrets.DEVICE_TESTS_KEY }}
+        run: bash ci/device-tests-run.sh fetch
+
+      - name: Device tests
+        env:
+          API_LEVEL: ${{ inputs.api }}
+          ONLY: ${{ inputs.only }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: … secrets.E2E_PASSWORD }}
+          E2E_PEER: ${{ secrets.E2E_PEER }}
+          E2E_PEER_EMAIL: ${{ secrets.E2E_PEER_EMAIL }}
+          E2E_SPACE: ${{ secrets.E2E_SPACE }}
+          E2E_SPACE_ID: ${{ secrets.E2E_SPACE_ID }}
+          E2E_ZONE_CODE: ${{ secrets.E2E_ZONE_CODE }}
+          E2E_PERSONA: ${{ secrets.E2E_PERSONA }}
+          E2E_PERSONA_DEFAULT: ${{ secrets.E2E_PERSONA_DEFAULT }}
+          E2E_LINK_ORIGIN: ${{ secrets.E2E_LINK_ORIGIN }}
+        run: bash ci/device-tests-run.sh run
+
+      - name: Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-tests-report
+          path: device-tests-out/
+          retention-days: 7
+          if-no-files-found: warn
+          # Maestro keeps its screenshots in a hidden .maestro folder.
+          include-hidden-files: true
+----- END /workspaces/sfuclass-android-builder/.github/workflows/device-tests.yml
+
+######## The last runs
+----- the end of /workspaces/apk-build-logs/rustup.log
+info: downloading installer
+info: profile set to minimal
+info: default host tuple is x86_64-unknown-linux-gnu
+info: syncing channel updates for stable-x86_64-unknown-linux-gnu
+info: latest update on 2026-11-12 for version 1.100.0 (0ef1bc386 2026-11-09)
+info: downloading 3 components
+info: default toolchain set to stable-x86_64-unknown-linux-gnu
+
+  stable-x86_64-unknown-linux-gnu installed - rustc 1.100.0 (0ef1bc386 2026-11-09)
+
+
+Rust is installed now. Great!
+
+To get started you need Cargo's bin directory 
+(/workspaces/.classroom-android/cargo/bin) in your PATH
+environment variable. This has not been done automatically.
+
+To configure your current shell, you need to source
+the corresponding env file under /workspaces/.classroom-android/cargo.
+
+Consider running the right command for your shell (note the leading DOT):
+. "/workspaces/.classroom-android/cargo/env" # For sh/ash/dash/pdksh/bash/zsh
+cargo:…
+CC_x86_64-unknown-linux-gnu = None
+cargo:…
+CC_x86_64_unknown_linux_gnu = None
+cargo:rerun-if-env-changed=HOST_CC
+HOST_CC = None
+cargo:rerun-if-env-changed=CC
+CC = None
+cargo:…
+cargo:rerun-if-env-changed=CPATH
+cargo:rerun-if-env-changed=C_INCLUDE_PATH
+cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+cargo:…
+cargo:rerun-if-env-changed=COMPILER_PATH
+cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH
+cargo:rerun-if-env-changed=GCC_EXEC_PREFIX
+cargo:…
+CRATE_CC_NO_DEFAULTS = None
+cargo:rerun-if-env-changed=CFLAGS
+CFLAGS = None
+cargo:rerun-if-env-changed=HOST_CFLAGS
+HOST_CFLAGS = None
+cargo:…
+CFLAGS_x86_64_unknown_linux_gnu = None
+cargo:…
+CFLAGS_x86_64-unknown-linux-gnu = None
+----- BEGIN /workspaces/device-tests-report.txt (15 lines, sha256 …)
+Classroom device tests (V12-22) — 20261116-231835
+APKs from build-apk.sh: 2026-11-16 23:14
+Builder repository: Goldenboypy/sfuclass-android-builder (public).
+Main Codespace: opulent-tribble-xr969v7jj7xjhvx6q
+Main Codespace ports: 1025:private 4000:private 4100:private 4317:private 4318:private 5173:private 5432:private 6379:private 8025:private 9000:private 9001:private 13133:private 
+Test data: E2E_EMAIL E2E_PASSWORD E2E_PEER E2E_PEER_EMAIL set as Actions secrets of Goldenboypy/sfuclass-android-builder (values not shown); flows needing the others are skipped.
+Public for this run: 4000 5173 (put back afterwards: 4000:private 5173:private).
+Server: https://opulent-tribble-xr969v7jj7xjhvx6q-4000.app.github.dev answers /healthz.
+
+The server at https://opulent-tribble-xr969v7jj7xjhvx6q-4000.app.github.dev has no development gateway for phones.
+In the main Codespace: run phone-gateway-install.sh, then restart the server (Ctrl+C in its
+terminal, then start it again). Check there:  curl -s http://localhost:4000/__phone-gateway
+
+STOPPED: the server lacks the gateway (/s3 and /socket.io on the API's port).
+Report: /workspaces/device-tests-report.txt
+----- END /workspaces/device-tests-report.txt
+
+######## The main Codespace's app code
+(not read: see section 4)
+
+## Result
+  Report: /workspaces/sfuclass-android-builder/chat-v13-builder-report.txt (120K) — put it in the drop zone, then tell me. (This script deletes itself.)
