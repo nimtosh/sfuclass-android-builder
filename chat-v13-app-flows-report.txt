@@ -1,76 +1,43 @@
 Chat v13 · the app's flows on the device-test runner (C5's app half, the data saver, safety-link)
-2026-11-26T15:33:58Z
+2026-11-26T17:13:44Z
 
 ## 1. The main Codespace
   main Codespace: opulent-tribble-xr969v7jj7xjhvx6q (Available)
-  HEAD: 7e28d68 139th commit · not committed: 1
+  HEAD: 7e28d68 139th commit · not committed: 5
   DATASAVER: yes
   FLOW18: yes
-  DISK: 3.9G free of 32G
+  DISK: 4.0G free of 32G
   builder repository: Goldenboypy/sfuclass-android-builder (public) — a private one runs its device tests on your account's Actions minutes
   kept awake for this run: this Codespace (scaling-fishstick-vpg4gq4vvvrw3p5vr) and opulent-tribble-xr969v7jj7xjhvx6q (idle timeout here: 30 min)
 
 ## 1b. device-tests.sh's checks of the server
   device-tests.sh: storage and live-connection checks: already as they should be
   device-tests.sh: the gateway check (retries): already as they should be
+  device-tests.sh: the storage and live-connection checks (retries) updated
   phone-test.sh: storage and live-connection checks: already as they should be
+  backup: /tmp/chat-v13-device-checks-backup-20261126-171352 · changed here (commit it):  1 file changed, 16 insertions(+), 4 deletions(-)
 
 ## 1c. The builder repository becomes public (your choice: free GitHub runners, as on 16 Nov)
   already public
 
-## 1d. The two flow fixes, in the main Codespace
-  18-community-admin.yaml: fixed (the old one: /tmp/chat-v13-flows-backup-20261126-153408/18-community-admin.yaml)
-  19-data-saver.yaml: fixed (the old one: /tmp/chat-v13-flows-backup-20261126-153408/19-data-saver.yaml)
-  commit them in the main Codespace with the C5 app files (git add apps/mobile/e2e/flows)
+## 1d. The fixes in the main Codespace (checked there with the app's typecheck and tests)
+17:13:53  writing the fixes in the main Codespace and running its app checks (about a minute) …
+  18-community-admin.yaml: already as it should be
+  19-data-saver.yaml: already as it should be
+    Segments wrap: already there
+  nothing to change (the app's typecheck and tests passed when these fixes went in)
+  commit them in the main Codespace: git add apps/mobile/e2e/flows apps/mobile/src/screens/community
 
 ## 2. The APKs from the main Codespace's files (build-apk.sh)
   free here: 4.5G of 32G; the old app copy (7.2G) is replaced by the build
-  the app's files changed since the last build (commit 7e28d68): building again
-15:34:17  bash build-apk.sh opulent-tribble-xr969v7jj7xjhvx6q (20–40 minutes; progress below) …
-    · Packing and fetching the main Codespace's working tree ...
-    · Source: commit 7e28d68 — 139th commit; 3 uncommitted change(s) included; packed 5.0M
-    · npm install ...
-    · npm install: done.
-    · Android SDK (downloads about 3 GB the first time) ...
-    · Android SDK: /workspaces/.classroom-android/sdk — free now: 9.8 GB
-    · Encryption library: reused (mls-core unchanged since the last build).
-    · Gradle: shared tests, app unit tests, debug APK (the first run downloads Gradle and the libraries; 20–30 minutes) ...
-    … build-apk.sh: 5 min so far
-    · Gradle: release APK for a phone (the first run downloads Gradle and the libraries; 20–30 minutes) ...
-    … build-apk.sh: 10 min so far
-    … build-apk.sh: 15 min so far
-    · Gradle: passed
-    ·   shared Kotlin Multiplatform tests: 53 tests, 0 failed
-    ·   app unit tests: 4 tests, 0 failed
-    ·   end-to-end encryption library: in both APKs (arm64-v8a, x86_64)
-    · Copying the APKs and the report into the main Codespace ...
-    · Copied to the main Codespace: /workspaces/sfuclass_07/android-apk/ (34 files there)
-  build-apk.sh: exit 0
-    Classroom Android builder — 20261126-153417
-    Builder Codespace: scaling-fishstick-vpg4gq4vvvrw3p5vr, free on /workspaces: 4.4 GB
-    Main Codespace: opulent-tribble-xr969v7jj7xjhvx6q (it starts if it was stopped)
-    Source: commit 7e28d68 — 139th commit; 3 uncommitted change(s) included; packed 5.0M
-    Key-transparency keys: taken from the main Codespace (2 of 2).
-    npm install: done.
-    Android SDK: /workspaces/.classroom-android/sdk — free now: 9.8 GB
-    Encryption library: reused (mls-core unchanged since the last build).
-    Server in the APKs: https://opulent-tribble-xr969v7jj7xjhvx6q-4000.app.github.dev (web: https://opulent-tribble-xr969v7jj7xjhvx6q-5173.app.github.dev)
-    Gradle: passed
-      shared Kotlin Multiplatform tests: 53 tests, 0 failed
-      app unit tests: 4 tests, 0 failed
-      end-to-end encryption library: in both APKs (arm64-v8a, x86_64)
-      app-development-debug.apk  150M
-      app-development-release.apk  97M
-    Free here now: 4.1 GB
-    Done. The APKs and this report are in the main Codespace: /workspaces/sfuclass_07/android-apk/
+  the APKs from 16:56 UTC still match the main Codespace (nothing the app is built from changed since commit 7e28d68) — not built again
 
 ## 3. Space in this Codespace
-  removed: npm's download cache (220 MB)
   removed: 3 old device-test logs (3 MB)
-  free here: 4301 MB before, 4520 MB now
+  free here: 4514 MB before, 4514 MB now
 
 ## 4. The main Codespace's containers and server
-15:51:20  checking the main Codespace's stack, starting what is missing (a few minutes) …
+17:14:05  checking the main Codespace's stack, starting what is missing (a few minutes) …
     containers: mailhog:running minio:running minio-init:running otel-collector:running postgres:running redis:running  · storage 403 SeaweedFS 30GB 4.48
     started: npm run dev (turbo; detached; log /tmp/chat-v13-server.log)
     healthz 200 · gateway {"gateway":"development","routes":{"storage":"localhost:9000","sockets":"127.0.0.1:4100"}} · /s3 403 SeaweedFS 30GB 4.48 · storage itself 403 SeaweedFS 30GB 4.48 · /socket.io (WebSocket) HTTP/1.1 101 Switching Protocols
@@ -78,9 +45,10 @@ Chat v13 · the app's flows on the device-test runner (C5's app half, the data s
 
 ## 5. The flows on the device-test runner
   the flows: copied from the main Codespace (20 files)
+  community-admin: no result (exit 1) (an earlier run on the same build; not run again)
     healthz 200 · gateway {"gateway":"development","routes":{"storage":"localhost:9000","sockets":"127.0.0.1:4100"}} · /s3 403 SeaweedFS 30GB 4.48 · storage itself 403 SeaweedFS 30GB 4.48 · /socket.io (WebSocket) HTTP/1.1 101 Switching Protocols
   main Codespace's server: ready
-15:52:25  device-tests.sh --open-ports --only community-admin (10–20 minutes; progress below) …
+17:15:26  device-tests.sh --open-ports --only community-admin (10–20 minutes; progress below) …
     · Reading the test data from the main Codespace ...
     · Setting the test data as Actions secrets of Goldenboypy/sfuclass-android-builder ...
     · Uploading the encrypted bundle (40M) ...
@@ -90,288 +58,28 @@ Chat v13 · the app's flows on the device-test runner (C5's app half, the data s
     · Server: files (/s3) and the live connection (/socket.io) answer on the same address.
     · Test accounts' devices and chat (before the run):
     · Starting the workflow ...
-    · Workflow run: https://github.com/Goldenboypy/sfuclass-android-builder/actions/runs/45853489262 (an hour or more for every cell)
+    · Workflow run: https://github.com/Goldenboypy/sfuclass-android-builder/actions/runs/45866310071 (an hour or more for every cell)
     … community-admin: 5 min so far
-    ·     release: FAILED: community-admin · passed: none
-    · Workflow: failure — https://github.com/Goldenboypy/sfuclass-android-builder/actions/runs/45853489262
+    ·     release: passed: community-admin
+    · Workflow: success — https://github.com/Goldenboypy/sfuclass-android-builder/actions/runs/45866310071
     · Test accounts' devices and chat (after the run):
     · Copying the report into the main Codespace ...
-    · Device tests: something failed (see above).
-  community-admin: FAILED: community-admin · passed: none
------ community-admin · run 20261126-155225 · report.txt
-Classroom device tests (V12-22) — bundle 20261126-155225, Android API 34, GitHub runner
+    · Device tests: passed.
+  community-admin: passed: community-admin
+----- community-admin · run 20261126-171526 · report.txt
+Classroom device tests (V12-22) — bundle 20261126-171526, Android API 34, GitHub runner
 Server: https://opulent-tribble-xr969v7jj7xjhvx6q-4000.app.github.dev answers /healthz.
 Emulator: Android 14 (API 34), Pixel 6 profile, Maestro 1.40.0.
 Device matrix cell: emulator, Android API 34, Pixel 6 profile (GitHub runner)
-  release: FAILED: community-admin · passed: none
+  release: passed: community-admin
 The debug build runs its instrumented tests here; its Maestro flows need Metro and the source
 tree. Not covered by an emulator: push notifications (need Firebase), audio interruptions by
 calls, low storage, speed on mid-range phones (real devices, V11-45).
------ community-admin · diagnosis (device-tests-diagnose.sh, run 20261126-155225)
-device-tests diagnosis — run 20261126-155225
-
-== Report
-Classroom device tests (V12-22) — bundle 20261126-155225, Android API 34, GitHub runner
-Server: https://opulent-tribble-xr969v7jj7xjhvx6q-4000.app.github.dev answers /healthz.
-Emulator: Android 14 (API 34), Pixel 6 profile, Maestro 1.40.0.
-
-Device matrix cell: emulator, Android API 34, Pixel 6 profile (GitHub runner)
-  release: FAILED: community-admin · passed: none
-
-The debug build runs its instrumented tests here; its Maestro flows need Metro and the source
-tree. Not covered by an emulator: push notifications (need Firebase), audio interruptions by
-calls, low storage, speed on mid-range phones (real devices, V11-45).
-
-…
-== Cell release: run.sh output (first 40 and last 60 lines)
-Device: emulator-5554 (android), app: com.classroom.app.dev
-
-==> community-admin
-Running on classroom
- > Flow community-admin
-Run ../subflows/ensure-signed-in.yaml...
-  Run launch.yaml...
-    Launch app "${APP_ID}"...  Run launch.yaml... RUNNING
-  Run launch.yaml... RUNNING
-  Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
-  Run sign-in.yaml when "Sign in to your account." is visible...
-
-No visible element found: id: admin-tabs
-
-==== Debug output (logs & screenshots) ====
-
-/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release/community-admin/.maestro/tests/2026-11-26_155607
-Texts on the screen when community-admin failed:
-  Close
-  Manage E2E admin mwxqivj2
-  
-  You are the owner here.
-  Administration
-  Members
-  Invites
-  Requests
-  Activity
-  Roles
-  Expires after
-  1 hour
-  
-  1 day
-  7 days
-  
-  30 days
-  Never
-  Uses (empty: no limit)
-  3
-  Make a link
-  The new link, shown only now: share or copy it.
-  ...
-Device: emulator-5554 (android), app: com.classroom.app.dev
-
-==> community-admin
-Running on classroom
- > Flow community-admin
-Run ../subflows/ensure-signed-in.yaml...
-  Run launch.yaml...
-    Launch app "${APP_ID}"...  Run launch.yaml... RUNNING
-  Run launch.yaml... RUNNING
-  Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
-  Run sign-in.yaml when "Sign in to your account." is visible...
-
-No visible element found: id: admin-tabs
-
-==== Debug output (logs & screenshots) ====
-
-/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release/community-admin/.maestro/tests/2026-11-26_155607
-Texts on the screen when community-admin failed:
-  Close
-  Manage E2E admin mwxqivj2
-  
-  You are the owner here.
-  Administration
-  Members
-  Invites
-  Requests
-  Activity
-  Roles
-  Expires after
-  1 hour
-  
-  1 day
-  7 days
-  
-  30 days
-  Never
-  Uses (empty: no limit)
-  3
-  Make a link
-  The new link, shown only now: share or copy it.
-  https://crispy-umbrella-6v97r5rw7pvph5pp5-5173.app.github.dev/community?tab=discover&invite=oPcN4W0FAmp9MnIUBVjlFjxpOCdaLuOb
-  Share the link
-  
-  Active · 0 of 3 used, Expires 12/3/2026, 3:57:04 PM
-  Active · 0 of 3 used
-
-Passed:  none
-Failed:  community-admin
-Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release
-E2E-RESULT passed= failed=community-admin skipped=
-
--- release / community-admin
-  FAILED at step 28: scrollUntilVisible {"selector":{"idRegex":"admin-tabs","optional":false},"direction":"UP","scrollDuration":"40","visibilityPercentage":100,"timeout":"20000","centerElement":false,"optional":false,"visibilityPercentageNormalized":1}
-  message: No visible element found: id: admin-tabs
-  (commands-(18-community-admin.yaml).json: 32 steps completed)
-  Texts on the screen when community-admin failed:
-    Close
-    Manage E2E admin mwxqivj2
-    
-    You are the owner here.
-    Administration
-    Members
-    Invites
-    Requests
-    Activity
-    Roles
-    Expires after
-    1 hour
-    
-    1 day
-    7 days
-    
-    30 days
-    Never
-    Uses (empty: no limit)
-    3
-    Make a link
-    The new link, shown only now: share or copy it.
-    https://crispy-umbrella-6v97r5rw7pvph5pp5-5173.app.github.dev/community?tab=discover&invite=oPcN4W0FAmp9MnIUBVjlFjxpOCdaLuOb
-    Share the link
-    
-    Active · 0 of 3 used, Expires 12/3/2026, 3:57:04 PM
-    Active · 0 of 3 used
-  end of maestro.log (errors and warnings):
-    15:57:06.012 [ERROR] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Text matching regex: .*0 of 3 used.*
-    15:57:08.294 [ERROR] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Id matching regex: admin-tabs
-    15:57:10.063 [ERROR] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Id matching regex: admin-tabs
-    15:57:12.007 [ERROR] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Id matching regex: admin-tabs
-    15:57:13.692 [ERROR] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Id matching regex: admin-tabs
-    15:57:16.121 [ERROR] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Id matching regex: admin-tabs
-    15:57:18.441 [ERROR] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Id matching regex: admin-tabs
-    15:57:20.231 [ERROR] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Id matching regex: admin-tabs
-    15:57:21.968 [ERROR] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Id matching regex: admin-tabs
-    15:57:23.758 [ERROR] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Id matching regex: admin-tabs
-    15:57:25.586 [ERROR] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Id matching regex: admin-tabs
-    15:57:27.327 [ERROR] maestro.orchestra.Orchestra.scrollUntilVisible: Error: maestro.MaestroException$ElementNotFound: Element not found: Id matching regex: admin-tabs
-    15:57:28.984 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: No visible element found: id: admin-tabs
-  screenshots: 1 release/community-admin/after-failure.png 
-
-…
-== Sign-in probe: what the screen shows 45 seconds after Enter
-Texts on the screen after the sign-in attempt:
-  Persona: Public · Teacher 1. Change persona
-  T1
-  Public
-  ▾
-  Me
-  Good afternoon, Teacher
-  TODAY
-  You can open Zones for up to 25 people.
-  🎥
-  Plan a Zone
-  Class 1 — lesson, Fri, Nov 27, 8:00 AM
-  Class 1 — lesson
-  Fri, Nov 27, 8:00 AM
-  Lobby
-  Class 1 — lesson, Mon, Nov 30, 8:00 AM
-  Mon, Nov 30, 8:00 AM
-  Class 1 — lesson, Tue, Dec 1, 8:00 AM
-  Tue, Dec 1, 8:00 AM
-  Class 1 — lesson, Wed, Dec 2, 8:00 AM
-  Wed, Dec 2, 8:00 AM
-  Class 1 — lesson, Thu, Dec 3, 8:00 AM
-  Thu, Dec 3, 8:00 AM
-  Your spaces
-  E2E admin mwxm7db2
-  #
-  MESSAGES
-  No new messages.
-  COMMUNITY
-  Nothing new in your spaces.
-  18 new
-  , Home
-  
-  Home
-  , Zones
-  
-  Zones
-  , Messages
-  
-  Messages
-  , Community
-  
-  Community
-  , Media
-  
-  Media
-  (screenshot: probe-screen.png — in the main Codespace's android-apk/device-tests-20261126-155225/)
-
-== App crashes (Android's crash buffer; the probe, then the whole run)
-  none recorded
-
-== Sign-in probe: the app's log lines (last 80)
-11-26 15:55:46.696 W/putmethod.latin( 1501): Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->getAlpnSelectedProtocol()[B (max-target-q,core-platform-api, reflection, denied)
-11-26 15:55:47.500 W/putmethod.latin( 1501): Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setUseSessionTickets(Z)V (max-target-q,core-platform-api, reflection, denied)
-11-26 15:55:47.500 W/putmethod.latin( 1501): Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setHostname(Ljava/lang/String;)V (max-target-q,core-platform-api, reflection, denied)
-11-26 15:55:47.500 W/putmethod.latin( 1501): Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setAlpnProtocols([B)V (max-target-q,core-platform-api, reflection, denied)
-11-26 15:55:48.459 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:48.470 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:48.604 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:48.605 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:48.633 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:48.649 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:48.661 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:48.668 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:48.729 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:48.816 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:48.836 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:49.857 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:49.871 D/nativeloader( 5287): InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:
-11-26 15:55:49.871 D/nativeloader( 5287): InitVndkspLibrariesProduct: android.hardware.common-V2-ndk.so:android.hardware.common.fmq-V1-ndk.so:android.hardware.graphics.allocator-V2-ndk.so:android.hardware.graphics.common-V4-ndk.so:android.hardware.graphics.common@1.0.so:android.hardware.graphics.com
-11-26 15:55:50.018 W/libc    ( 1043): Access denied finding property "ro.vendor.aware_available"
-11-26 15:55:50.971 E/FrameTracker( 4648): force finish cuj, time out: J<IME_INSETS_ANIMATION::1@0@com.classroom.app.dev>
-11-26 15:55:51.498 I/ImeTracker( 4648): com.classroom.app.dev:e9bae48f: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
-11-26 15:55:51.515 I/GoogleInputMethodService( 1501): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=nul
-11-26 15:55:51.556 D/CoreBackPreview(  520): Window{5da0e3d u0 com.classroom.app.dev/com.classroom.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1cef983, mPriority=0, mIsAnimationCallback=false}
-11-26 15:55:51.564 I/GoogleInputMethodService( 1501): GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hint
-11-26 15:55:51.805 I/ImeTracker( 4648): com.classroom.app.dev:890a0db4: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT_BY_INSETS_API
-11-26 15:55:51.815 I/ImeTracker(  520): com.classroom.app.dev:890a0db4: onCancelled at PHASE_SERVER_SHOULD_HIDE
-11-26 15:55:51.821 I/ImeTracker( 4648): com.classroom.app.dev:e9bae48f: onHidden
-11-26 15:55:53.370 E/FrameTracker( 4648): force finish cuj, time out: J<IME_INSETS_ANIMATION::0@0@com.classroom.app.dev>
-11-26 15:55:53.706 D/ConnectivityService(  520): requestNetwork for uid/pid:10192/4648 activeRequest: null callbackRequest: 136 [NetworkRequest [ REQUEST id=137, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.classroom.app.dev Underly
-11-26 15:55:53.714 D/WifiNetworkFactory(  520): got request NetworkRequest [ REQUEST id=137, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.classroom.app.dev UnderlyingNetworks: Null] ]
-11-26 15:55:53.714 D/UntrustedWifiNetworkFactory(  520): got request NetworkRequest [ REQUEST id=137, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.classroom.app.dev UnderlyingNetworks: Null] ]
-11-26 15:55:53.714 D/OemPaidWifiNetworkFactory(  520): got request NetworkRequest [ REQUEST id=137, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.classroom.app.dev UnderlyingNetworks: Null] ]
-11-26 15:55:53.714 D/MultiInternetWifiNetworkFactory(  520): got request NetworkRequest [ REQUEST id=137, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.classroom.app.dev UnderlyingNetworks: Null] ]
-11-26 15:55:53.835 I/WM-WorkerWrapper( 4648): Worker result SUCCESS for Work [ id=7a16d078-3e44-4579-a038-60d4e33a8063, tags={ com.classroom.shared.sync.SyncWorker } ]
-11-26 15:55:53.990 I/ContentCaptureHelper( 1088): Setting logging level to DEBUG
-11-26 15:55:54.481 W/JobScheduler(  520): Job didn't exist in JobStore: 4689574 #u0a192/0 com.classroom.app.dev/androidx.work.impl.background.systemjob.SystemJobService
-11-26 15:55:54.487 I/ImeTracker( 4648): com.classroom.app.dev:faada30c: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
-11-26 15:55:54.487 I/ImeTracker(  520): com.classroom.app.dev:faada30c: onCancelled at PHASE_SERVER_SHOULD_HIDE
-11-26 15:55:54.603 D/CarrierSvcBindHelper( 1042): onPackageModified: com.classroom.app.dev
-11-26 15:55:54.622 I/AiAiEcho( 1580): AppFetcherImpl onPackageChanged com.classroom.app.dev.
-11-26 15:55:54.622 I/AiAiEcho( 1580): AppIndexer Package:[com.classroom.app.dev] UserProfile:[0] Enabled:[true].
-11-26 15:55:54.622 I/AiAiEcho( 1580): AppFetcherImplV2 updateApps package:[com.classroom.app.dev], userId:[0], reason:[package is updated.].
-11-26 15:55:54.639 D/ImsResolver( 1042): maybeAddedImsService, packageName: com.classroom.app.dev
-11-26 15:55:56.001 W/libc    ( 3360): Access denied finding property "persist.adb.tls_server.enable"
-11-26 15:55:56.009 W/libc    ( 3360): Access denied finding property "service.adb.tls.port"
-11-26 15:55:57.231 W/libc    ( 3360): Access denied finding property "persist.adb.tls_server.enable"
-11-26 15:55:57.233 W/libc    ( 3360): Access denied finding property "service.adb.tls.port"
-11-26 15:55:58.194 I/ContentCaptureHelper( 1088): Setting logging level to DEBUG
-11-26 15:55:59.651 D/nativeloader( 5514): InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:
-11-26 15:55:59.651 D/nativeloader( 5515): InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:
-    (the diagnosis is in the report)
+  data-saver: passed: data-saver (an earlier run on the same build; not run again)
+  safety-link: no result (exit 1) (an earlier run on the same build; not run again)
     healthz 200 · gateway {"gateway":"development","routes":{"storage":"localhost:9000","sockets":"127.0.0.1:4100"}} · /s3 403 SeaweedFS 30GB 4.48 · storage itself 403 SeaweedFS 30GB 4.48 · /socket.io (WebSocket) HTTP/1.1 101 Switching Protocols
   main Codespace's server: ready
-15:59:06  device-tests.sh --open-ports --only data-saver (10–20 minutes; progress below) …
+17:23:22  device-tests.sh --open-ports --only safety-link (10–20 minutes; progress below) …
     · Reading the test data from the main Codespace ...
     · Setting the test data as Actions secrets of Goldenboypy/sfuclass-android-builder ...
     · Uploading the encrypted bundle (40M) ...
@@ -381,290 +89,28 @@ Texts on the screen after the sign-in attempt:
     · Server: files (/s3) and the live connection (/socket.io) answer on the same address.
     · Test accounts' devices and chat (before the run):
     · Starting the workflow ...
-    · Workflow run: https://github.com/Goldenboypy/sfuclass-android-builder/actions/runs/45854526897 (an hour or more for every cell)
-    … data-saver: 5 min so far
-    ·     release: FAILED: data-saver · passed: none
-    · Workflow: failure — https://github.com/Goldenboypy/sfuclass-android-builder/actions/runs/45854526897
+    · Workflow run: https://github.com/Goldenboypy/sfuclass-android-builder/actions/runs/45867428345 (an hour or more for every cell)
+    … safety-link: 5 min so far
+    ·     release: passed: safety-link
+    · Workflow: success — https://github.com/Goldenboypy/sfuclass-android-builder/actions/runs/45867428345
     · Test accounts' devices and chat (after the run):
     · Copying the report into the main Codespace ...
-    · Device tests: something failed (see above).
-  data-saver: FAILED: data-saver · passed: none
------ data-saver · run 20261126-155906 · report.txt
-Classroom device tests (V12-22) — bundle 20261126-155906, Android API 34, GitHub runner
+    · Device tests: passed.
+  safety-link: passed: safety-link
+----- safety-link · run 20261126-172322 · report.txt
+Classroom device tests (V12-22) — bundle 20261126-172322, Android API 34, GitHub runner
 Server: https://opulent-tribble-xr969v7jj7xjhvx6q-4000.app.github.dev answers /healthz.
 Emulator: Android 14 (API 34), Pixel 6 profile, Maestro 1.40.0.
 Device matrix cell: emulator, Android API 34, Pixel 6 profile (GitHub runner)
-  release: FAILED: data-saver · passed: none
+  release: passed: safety-link
 The debug build runs its instrumented tests here; its Maestro flows need Metro and the source
 tree. Not covered by an emulator: push notifications (need Firebase), audio interruptions by
 calls, low storage, speed on mid-range phones (real devices, V11-45).
------ data-saver · diagnosis (device-tests-diagnose.sh, run 20261126-155906)
-device-tests diagnosis — run 20261126-155906
-
-== Report
-Classroom device tests (V12-22) — bundle 20261126-155906, Android API 34, GitHub runner
-Server: https://opulent-tribble-xr969v7jj7xjhvx6q-4000.app.github.dev answers /healthz.
-Emulator: Android 14 (API 34), Pixel 6 profile, Maestro 1.40.0.
-
-Device matrix cell: emulator, Android API 34, Pixel 6 profile (GitHub runner)
-  release: FAILED: data-saver · passed: none
-
-The debug build runs its instrumented tests here; its Maestro flows need Metro and the source
-tree. Not covered by an emulator: push notifications (need Firebase), audio interruptions by
-calls, low storage, speed on mid-range phones (real devices, V11-45).
-
-…
-== Cell release: run.sh output (first 40 and last 60 lines)
-Device: emulator-5554 (android), app: com.classroom.app.dev
-
-==> data-saver
-Running on classroom
- > Flow data-saver
-Run ../subflows/ensure-signed-in.yaml...
-  Run launch.yaml...
-    Launch app "${APP_ID}"...  Run launch.yaml... RUNNING
-  Run launch.yaml... RUNNING
-  Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
-  Run sign-in.yaml when "Sign in to your account." is visible...
-
-Element not found: Text matching regex: Settings, Profile.*
-
-==== Debug output (logs & screenshots) ====
-
-/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release/data-saver/.maestro/tests/2026-11-26_160248
-Texts on the screen when data-saver failed:
-  Navigate up
-  Me
-  T1
-  Teacher 1
-  YOU
-  Your profile
-  Username, Not set · sign in with it instead of your email
-  Username
-  Not set · sign in with it instead of your email
-  Personas, Who you appear as in chats, requests and Zones
-  Personas
-  Who you appear as in chats, requests and Zones
-  Contact requests
-  Downloads, Lessons saved on this phone
-  Downloads
-  Lessons saved on this phone
-  SECURITY
-  End-to-end encryption, Running on this phone
-  End-to-end encryption
-  Running on this phone
-  App lock, Set a screen lock on this phone first.
-  App lock
-  ...
-Device: emulator-5554 (android), app: com.classroom.app.dev
-
-==> data-saver
-Running on classroom
- > Flow data-saver
-Run ../subflows/ensure-signed-in.yaml...
-  Run launch.yaml...
-    Launch app "${APP_ID}"...  Run launch.yaml... RUNNING
-  Run launch.yaml... RUNNING
-  Assert that "Sign in to your account\.|Zones" is visible...  Run sign-in.yaml when "Sign in to your account." is visible...
-  Run sign-in.yaml when "Sign in to your account." is visible...
-
-Element not found: Text matching regex: Settings, Profile.*
-
-==== Debug output (logs & screenshots) ====
-
-/home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release/data-saver/.maestro/tests/2026-11-26_160248
-Texts on the screen when data-saver failed:
-  Navigate up
-  Me
-  T1
-  Teacher 1
-  YOU
-  Your profile
-  Username, Not set · sign in with it instead of your email
-  Username
-  Not set · sign in with it instead of your email
-  Personas, Who you appear as in chats, requests and Zones
-  Personas
-  Who you appear as in chats, requests and Zones
-  Contact requests
-  Downloads, Lessons saved on this phone
-  Downloads
-  Lessons saved on this phone
-  SECURITY
-  End-to-end encryption, Running on this phone
-  End-to-end encryption
-  Running on this phone
-  App lock, Set a screen lock on this phone first.
-  App lock
-  Set a screen lock on this phone first.
-  Hide in screenshots, Off · screenshots allowed
-  Hide in screenshots
-  Off · screenshots allowed
-  Turn on
-  App problems, None recorded
-  App problems
-  None recorded
-  SETTINGS
-
-Passed:  none
-Failed:  data-saver
-Screenshots and logs: /home/runner/work/sfuclass-android-builder/sfuclass-android-builder/device-tests-out/release
-E2E-RESULT passed= failed=data-saver skipped=
-
--- release / data-saver
-  FAILED at step 5: tapOnElement {"selector":{"textRegex":"Settings, Profile.*","optional":false},"retryIfNoChange":true,"waitUntilVisible":false,"longPress":false,"optional":false}
-  message: Element not found: Text matching regex: Settings, Profile.*
-  (commands-(19-data-saver.yaml).json: 11 steps completed)
-  Texts on the screen when data-saver failed:
-    Navigate up
-    Me
-    T1
-    Teacher 1
-    YOU
-    Your profile
-    Username, Not set · sign in with it instead of your email
-    Username
-    Not set · sign in with it instead of your email
-    Personas, Who you appear as in chats, requests and Zones
-    Personas
-    Who you appear as in chats, requests and Zones
-    Contact requests
-    Downloads, Lessons saved on this phone
-    Downloads
-    Lessons saved on this phone
-    SECURITY
-    End-to-end encryption, Running on this phone
-    End-to-end encryption
-    Running on this phone
-    App lock, Set a screen lock on this phone first.
-    App lock
-    Set a screen lock on this phone first.
-    Hide in screenshots, Off · screenshots allowed
-    Hide in screenshots
-    Off · screenshots allowed
-    Turn on
-    App problems, None recorded
-    App problems
-    None recorded
-    SETTINGS
-  end of maestro.log (errors and warnings):
-    16:03:32.546 [ERROR] maestro.orchestra.Orchestra.executeCommands: [Command execution] CommandFailed: Element not found: Text matching regex: Settings, Profile.*
-  screenshots: 1 release/data-saver/after-failure.png 
-
-…
-== Sign-in probe: what the screen shows 45 seconds after Enter
-Texts on the screen after the sign-in attempt:
-  Persona: Public · Teacher 1. Change persona
-  T1
-  Public
-  ▾
-  Me
-  Good afternoon, Teacher
-  TODAY
-  You can open Zones for up to 25 people.
-  🎥
-  Plan a Zone
-  Class 1 — lesson, Fri, Nov 27, 8:00 AM
-  Class 1 — lesson
-  Fri, Nov 27, 8:00 AM
-  Lobby
-  Class 1 — lesson, Mon, Nov 30, 8:00 AM
-  Mon, Nov 30, 8:00 AM
-  Class 1 — lesson, Tue, Dec 1, 8:00 AM
-  Tue, Dec 1, 8:00 AM
-  Class 1 — lesson, Wed, Dec 2, 8:00 AM
-  Wed, Dec 2, 8:00 AM
-  Class 1 — lesson, Thu, Dec 3, 8:00 AM
-  Thu, Dec 3, 8:00 AM
-  Your spaces
-  E2E admin mwxm7db2
-  #
-  E2E admin mwxqivj2
-  MESSAGES
-  No new messages.
-  COMMUNITY
-  Nothing new in your spaces.
-  18 new
-  , Home
-  
-  Home
-  , Zones
-  
-  Zones
-  , Messages
-  
-  Messages
-  , Community
-  
-  Community
-  , Media
-  
-  Media
-  (screenshot: probe-screen.png — in the main Codespace's android-apk/device-tests-20261126-155906/)
-
-== App crashes (Android's crash buffer; the probe, then the whole run)
-  none recorded
-
-== Sign-in probe: the app's log lines (last 80)
-11-26 16:02:18.005 D/nativeloader( 5141): InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:
-11-26 16:02:18.006 D/nativeloader( 5141): InitVndkspLibrariesProduct: android.hardware.common-V2-ndk.so:android.hardware.common.fmq-V1-ndk.so:android.hardware.graphics.allocator-V2-ndk.so:android.hardware.graphics.common-V4-ndk.so:android.hardware.graphics.common@1.0.so:android.hardware.graphics.com
-11-26 16:02:19.062 W/UiDevice( 4108): Skipping wait as package ${APP_ID} does not match current window com.classroom.app.dev.
-11-26 16:02:19.110 W/UiDevice( 4108): Skipping wait as package ${APP_ID} does not match current window com.classroom.app.dev.
-11-26 16:02:19.264 W/UiDevice( 4108): Skipping wait as package ${APP_ID} does not match current window com.classroom.app.dev.
-11-26 16:02:19.277 E/FrameTracker( 4685): force finish cuj, time out: J<IME_INSETS_ANIMATION::0@0@com.classroom.app.dev>
-11-26 16:02:19.349 W/UiDevice( 4108): Skipping wait as package ${APP_ID} does not match current window com.classroom.app.dev.
-11-26 16:02:19.417 W/UiDevice( 4108): Skipping wait as package ${APP_ID} does not match current window com.classroom.app.dev.
-11-26 16:02:19.507 W/UiDevice( 4108): Skipping wait as package ${APP_ID} does not match current window com.classroom.app.dev.
-11-26 16:02:19.558 W/UiDevice( 4108): Skipping wait as package ${APP_ID} does not match current window com.classroom.app.dev.
-11-26 16:02:19.612 W/UiDevice( 4108): Skipping wait as package ${APP_ID} does not match current window com.classroom.app.dev.
-11-26 16:02:19.702 W/UiDevice( 4108): Skipping wait as package ${APP_ID} does not match current window com.classroom.app.dev.
-11-26 16:02:19.731 W/UiDevice( 4108): Skipping wait as package ${APP_ID} does not match current window com.classroom.app.dev.
-11-26 16:02:19.791 W/UiDevice( 4108): Skipping wait as package ${APP_ID} does not match current window com.classroom.app.dev.
-11-26 16:02:20.937 I/ImeTracker( 4685): com.classroom.app.dev:c61d9eda: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
-11-26 16:02:20.991 D/CoreBackPreview(  518): Window{c045a9b u0 com.classroom.app.dev/com.classroom.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fb9d4cc, mPriority=0, mIsAnimationCallback=false}
-11-26 16:02:21.106 I/ImeTracker( 4685): com.classroom.app.dev:c61d9eda: onShown
-11-26 16:02:25.487 I/ProviderInstaller( 1743): Installed default security provider GmsCore_OpenSSL
-11-26 16:02:26.044 I/ImeTracker( 4685): com.classroom.app.dev:5d4386e7: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
-11-26 16:02:26.048 I/GoogleInputMethodService( 1571): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=nul
-11-26 16:02:26.049 I/GoogleInputMethodService( 1571): GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hint
-11-26 16:02:26.060 D/CoreBackPreview(  518): Window{c045a9b u0 com.classroom.app.dev/com.classroom.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@708dbfc, mPriority=0, mIsAnimationCallback=false}
-11-26 16:02:26.465 I/ImeTracker( 4685): com.classroom.app.dev:ae14a943: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT_BY_INSETS_API
-11-26 16:02:26.469 I/ImeTracker(  518): com.classroom.app.dev:ae14a943: onCancelled at PHASE_SERVER_SHOULD_HIDE
-11-26 16:02:26.469 I/ImeTracker( 4685): com.classroom.app.dev:5d4386e7: onHidden
-11-26 16:02:27.292 D/ConnectivityService(  518): requestNetwork for uid/pid:10192/4685 activeRequest: null callbackRequest: 135 [NetworkRequest [ REQUEST id=136, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.classroom.app.dev Underly
-11-26 16:02:27.332 D/WifiNetworkFactory(  518): got request NetworkRequest [ REQUEST id=136, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.classroom.app.dev UnderlyingNetworks: Null] ]
-11-26 16:02:27.332 D/UntrustedWifiNetworkFactory(  518): got request NetworkRequest [ REQUEST id=136, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.classroom.app.dev UnderlyingNetworks: Null] ]
-11-26 16:02:27.332 D/OemPaidWifiNetworkFactory(  518): got request NetworkRequest [ REQUEST id=136, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.classroom.app.dev UnderlyingNetworks: Null] ]
-11-26 16:02:27.332 D/MultiInternetWifiNetworkFactory(  518): got request NetworkRequest [ REQUEST id=136, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.classroom.app.dev UnderlyingNetworks: Null] ]
-11-26 16:02:27.479 W/putmethod.latin( 1571): Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setUseSessionTickets(Z)V (max-target-q,core-platform-api, reflection, denied)
-11-26 16:02:27.480 W/putmethod.latin( 1571): Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setHostname(Ljava/lang/String;)V (max-target-q,core-platform-api, reflection, denied)
-11-26 16:02:27.480 W/putmethod.latin( 1571): Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setAlpnProtocols([B)V (max-target-q,core-platform-api, reflection, denied)
-11-26 16:02:27.499 W/putmethod.latin( 1571): Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->getAlpnSelectedProtocol()[B (max-target-q,core-platform-api, reflection, denied)
-11-26 16:02:27.809 W/libc    ( 3055): Access denied finding property "persist.adb.tls_server.enable"
-11-26 16:02:27.809 W/libc    ( 3055): Access denied finding property "service.adb.tls.port"
-11-26 16:02:28.261 E/FrameTracker( 4685): force finish cuj, time out: J<IME_INSETS_ANIMATION::1@0@com.classroom.app.dev>
-11-26 16:02:28.290 I/WM-WorkerWrapper( 4685): Worker result SUCCESS for Work [ id=35664677-0e4d-42f2-98d4-4ab02c281a5c, tags={ com.classroom.shared.sync.SyncWorker } ]
-11-26 16:02:28.404 I/ImeTracker( 4685): com.classroom.app.dev:f2f4ecca: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
-11-26 16:02:28.408 I/ImeTracker(  518): com.classroom.app.dev:f2f4ecca: onCancelled at PHASE_SERVER_SHOULD_HIDE
-11-26 16:02:28.418 W/JobScheduler(  518): Job didn't exist in JobStore: 73a2797 #u0a192/0 com.classroom.app.dev/androidx.work.impl.background.systemjob.SystemJobService
-11-26 16:02:28.889 D/CarrierSvcBindHelper( 1041): onPackageModified: com.classroom.app.dev
-11-26 16:02:29.065 D/ImsResolver( 1041): maybeAddedImsService, packageName: com.classroom.app.dev
-11-26 16:02:29.275 I/AiAiEcho( 1660): AppFetcherImpl onPackageChanged com.classroom.app.dev.
-11-26 16:02:29.275 I/AiAiEcho( 1660): AppIndexer Package:[com.classroom.app.dev] UserProfile:[0] Enabled:[true].
-11-26 16:02:29.275 I/AiAiEcho( 1660): AppFetcherImplV2 updateApps package:[com.classroom.app.dev], userId:[0], reason:[package is updated.].
-11-26 16:02:29.640 W/putmethod.latin( 1571): Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setUseSessionTickets(Z)V (max-target-q,core-platform-api, reflection, denied)
-11-26 16:02:29.640 W/putmethod.latin( 1571): Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setHostname(Ljava/lang/String;)V (max-target-q,core-platform-api, reflection, denied)
-11-26 16:02:29.640 W/putmethod.latin( 1571): Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setAlpnProtocols([B)V (max-target-q,core-platform-api, reflection, denied)
-11-26 16:02:31.399 E/FrameTracker( 4685): force finish cuj, time out: J<IME_INSETS_ANIMATION::0@0@com.classroom.app.dev>
-11-26 16:02:31.399 W/FrameTracker( 4685): Missed SF frame:UNKNOWN: 66, 15288, 0, CUJ=J<IME_INSETS_ANIMATION::0@0@com.classroom.app.dev>
-11-26 16:02:33.925 W/libc    ( 1042): Access denied finding property "ro.vendor.aware_available"
-11-26 16:02:33.987 W/libc    ( 1042): Access denied finding property "ro.vendor.aware_available"
-    (the diagnosis is in the report)
-  safety-link: passed: safety-link (an earlier run on the same build; not run again)
 
 ## Result
-  FAIL  community-admin — FAILED: community-admin · passed: none
-  FAIL  data-saver — FAILED: data-saver · passed: none
+  ok    community-admin
+  ok    data-saver
   ok    safety-link
-  C5's gate, app half: not passed yet
-  Report: /workspaces/sfuclass-android-builder/chat-v13-app-flows-report.txt (40K) — put it in the drop zone, or paste this output. (This script deleted itself.)
+  C5's gate, app half: PASSED (community administration on an Android emulator)
+  every flow passed
+  Report: /workspaces/sfuclass-android-builder/chat-v13-app-flows-report.txt (8.0K) — put it in the drop zone, or paste this output. (This script deleted itself.)
