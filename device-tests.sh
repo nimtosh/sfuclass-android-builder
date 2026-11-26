@@ -284,7 +284,13 @@ note "Server: $API_URL answers /healthz."
 # The app has one address, the API's. In development the API's port also carries the local file
 # storage (/s3) and the realtime service's live connection (/socket.io): server/src/dev/phoneGateway.js
 # in the main repository. Checked here, so a run never starts against a server without them.
-gateway="$(curl -s --max-time 20 "$API_URL/__phone-gateway" 2>/dev/null || true)"
+# A port that was just made public can answer late: the gateway is asked up to six times.
+gateway=""
+for _ in 1 2 3 4 5 6; do
+  gateway="$(curl -s --max-time 20 "$API_URL/__phone-gateway" 2>/dev/null || true)"
+  case "$gateway" in *'"gateway"'*) break ;; esac
+  sleep 5
+done
 case "$gateway" in
   *'"gateway"'*) ;;
   *)
