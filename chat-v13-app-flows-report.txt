@@ -1,0 +1,73 @@
+Chat v13 · the app's flows on the device-test runner (C5's app half, the data saver, safety-link)
+2026-11-26T12:20:03Z
+
+## 1. The main Codespace
+  main Codespace: opulent-tribble-xr969v7jj7xjhvx6q (Available)
+  HEAD: 7e28d68 139th commit · not committed: 1
+  DATASAVER: yes
+  FLOW18: yes
+  DISK: 4.0G free of 32G
+  kept awake for this run: this Codespace (scaling-fishstick-vpg4gq4vvvrw3p5vr) and opulent-tribble-xr969v7jj7xjhvx6q (idle timeout here: 30 min)
+
+## 1b. device-tests.sh's checks of the server
+  device-tests.sh: storage and live-connection checks updated
+  phone-test.sh: storage and live-connection checks updated
+  backup: /tmp/chat-v13-device-checks-backup-20261126-122016 · changed here (commit it):  2 files changed, 16 insertions(+), 6 deletions(-)
+
+## 2. The APKs from the main Codespace's files (build-apk.sh)
+  free here: 4.5G of 32G; the old app copy (7.2G) is replaced by the build
+  already built for the main Codespace as it is now (7e28d68 1): 11:44 UTC — not built again
+
+## 3. Space in this Codespace
+  free here: 4518 MB before, 4518 MB now
+
+## 4. The main Codespace's containers and server
+12:20:17  checking the main Codespace's stack, starting what is missing (a few minutes) …
+    containers: mailhog:running minio:running minio-init:running otel-collector:running postgres:running redis:running  · storage 403 SeaweedFS 30GB 4.48
+    started: npm run dev (turbo; detached; log /tmp/chat-v13-server.log)
+    healthz 200 · gateway {"gateway":"development","routes":{"storage":"localhost:9000","sockets":"127.0.0.1:4100"}} · /s3 403 SeaweedFS 30GB 4.48 · storage itself 403 SeaweedFS 30GB 4.48 · /socket.io (WebSocket) HTTP/1.1 101 Switching Protocols
+    the /s3 answer:
+      HTTP/1.1 403 Forbidden
+      accept-ranges: bytes
+      content-length: 181
+      content-type: application/xml
+      server: SeaweedFS 30GB 4.48
+      x-amz-request-id: 18EB98BFD618CF54E76627B4
+      date: Thu, 26 Nov 2026 12:40:26 GMT
+      Connection: keep-alive
+      Keep-Alive: timeout=65
+      
+      <?xml version="1.0" encoding="UTF-8"?>
+      <Error><Code>AccessDenied</Code><Message>Access Denied.</Message><Resource>/</Resource><RequestId>18EB98BFD618CF54E76627B4</RequestId></Error>INFO listening: :4000 :4100 :5173 :9000 
+    containers: mailhog:running:healthy minio:running:healthy otel-collector:running:healthy postgres:running:healthy redis:running:healthy 
+    the server's log, lines with errors or the gateway (last 25):
+      @classroom/server:dev: [realtime] [12:21:38.903] INFO: chat gateway attached
+      @classroom/server:dev: [realtime]     component: "chat-gateway"
+      @classroom/server:dev: [realtime]     export: "attachChatGateway"
+      @classroom/server:dev: [realtime]     component: "presence-gateway"
+      @classroom/server:dev: [realtime]     export: "registerPresenceGateway"
+      @classroom/server:dev: [realtime] [12:21:38.960] INFO: call gateway registered
+      @classroom/server:dev: [realtime]     export: "attachCallGateway"
+      @classroom/server:dev: [realtime]     component: "chat-gateway"
+      @classroom/server:dev: [api] [12:21:39.279] INFO: socket gateways off: the realtime service serves them (REALTIME_IN_API=false)
+      @classroom/server:dev: [api] [12:21:39.380] INFO: development gateway for phones: /s3 and /socket.io on this port
+    the server's log, last 15 lines:
+      @classroom/server:dev: [api]     route: "/healthz"
+      @classroom/server:dev: [api]     status: 200
+      @classroom/server:dev: [api]     durationMs: 0.66
+      @classroom/server:dev: [api]     userId: null
+      @classroom/server:dev: [api]     ip: "::"
+      @classroom/server:dev: [api] [12:40:20.071] INFO: request
+      @classroom/server:dev: [api]     release: "local"
+      @classroom/server:dev: [api]     requestId: "531e6b9b-b123-4233-82d5-3fbefe3c5e11"
+      @classroom/server:dev: [api]     traceId: "43e29d8b16f04178a3a0607d53c869c6"
+      @classroom/server:dev: [api]     method: "GET"
+      @classroom/server:dev: [api]     route: "/healthz"
+      @classroom/server:dev: [api]     status: 200
+      @classroom/server:dev: [api]     durationMs: 0.64
+      @classroom/server:dev: [api]     userId: null
+      @classroom/server:dev: [api]     ip: "::"
+  main Codespace's server: not-ready
+
+STOPPED: the main Codespace's stack is not ready for the phone (what it answered is above).
+Report: /workspaces/sfuclass-android-builder/chat-v13-app-flows-report.txt — put it in the drop zone.

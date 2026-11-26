@@ -95,8 +95,12 @@ case "$(curl -s --max-time 20 "$API_URL/__phone-gateway" 2>/dev/null || true)" i
   *'"gateway"'*) ;;
   *) stop "the server has no development gateway for phones: in the main Codespace run phone-gateway-install.sh, then restart the server." ;;
 esac
-storage="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/s3/minio/health/live" 2>/dev/null || true)"
-live="$(curl -s --max-time 20 "$API_URL/socket.io/?EIO=4&transport=polling" 2>/dev/null | head -c 12 || true)"
+# S3 storage of any kind (MinIO, SeaweedFS) and the realtime service over WebSocket, as device-tests.sh checks them.
+storage_head="$(curl -s -D - -o /dev/null --max-time 20 "$API_URL/s3/" 2>/dev/null | tr -d '\r' || true)"
+storage="$(printf '%s\n' "$storage_head" | awk 'NR==1{print $2}')"
+[[ "$storage" =~ ^(200|403|404)$ ]] && printf '%s\n' "$storage_head" | grep -qi '^x-amz-request-id:' && storage=200
+live="$(curl -s -i -N --http1.1 --max-time 10 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' "$API_URL/socket.io/?EIO=4&transport=websocket" 2>/dev/null | head -n 1 | tr -d '\r' || true)"
+[[ "$live" == *" 101"* ]] && live='0{websocket}' || live="$(curl -s --max-time 20 "$API_URL/socket.io/?EIO=4&transport=polling" 2>/dev/null | head -c 12 || true)"
 echo "Server:           $API_URL — answers"
 if [ "$storage" = 200 ]; then echo "Files:            reachable"; else echo "Files:            NOT reachable (HTTP ${storage:-none}): start the containers in the main Codespace (npm run dev:infra); files will not send"; fi
 case "$live" in 0\{*) echo "Live connection:  reachable" ;; *) echo "Live connection:  NOT reachable: start the server with its realtime service (npm run dev -w @classroom/server); new messages arrive only after reopening a chat" ;; esac

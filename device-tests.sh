@@ -295,16 +295,22 @@ case "$gateway" in
     stop "the server lacks the gateway (/s3 and /socket.io on the API's port)."
     ;;
 esac
-storage_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$API_URL/s3/minio/health/live" 2>/dev/null || true)"
-if [ "$storage_code" != 200 ]; then
+# The storage answers as S3, MinIO or SeaweedFS: any S3 answer through /s3 (it carries x-amz-request-id)
+# shows the gateway reaches it. MinIO's own health path does not exist in SeaweedFS (403 there).
+storage_head="$(curl -s -D - -o /dev/null --max-time 20 "$API_URL/s3/" 2>/dev/null | tr -d '\r' || true)"
+storage_code="$(printf '%s\n' "$storage_head" | awk 'NR==1{print $2}')"
+if ! { [[ "$storage_code" =~ ^(200|403|404)$ ]] && printf '%s\n' "$storage_head" | grep -qi '^x-amz-request-id:'; }; then
   note ""
   note "The file storage does not answer through the server ($API_URL/s3, HTTP ${storage_code:-none})."
   note "In the main Codespace: start the containers (npm run dev:infra) and check that S3_ENDPOINT is set."
   stop "the file storage is not reachable; files would go \"Not sent\"."
 fi
-live="$(curl -s --max-time 20 "$API_URL/socket.io/?EIO=4&transport=polling" 2>/dev/null | head -c 12 || true)"
+# The realtime service takes WebSocket only (server/src/realtime/index.js): a WebSocket handshake
+# (101); a server that still offers long polling passes as before.
+live="$(curl -s -i -N --http1.1 --max-time 10 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' "$API_URL/socket.io/?EIO=4&transport=websocket" 2>/dev/null | head -n 1 | tr -d '\r' || true)"
+[[ "$live" == *" 101"* ]] || live="$(curl -s --max-time 20 "$API_URL/socket.io/?EIO=4&transport=polling" 2>/dev/null | head -c 12 || true)"
 case "$live" in
-  0\{*) note "Server: files (/s3) and the live connection (/socket.io) answer on the same address." ;;
+  *" 101"*|0\{*) note "Server: files (/s3) and the live connection (/socket.io) answer on the same address." ;;
   *)
     note ""
     note "The live connection does not answer at $API_URL/socket.io (new messages and calls arrive through it)."
