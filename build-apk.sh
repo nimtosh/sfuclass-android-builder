@@ -18,14 +18,14 @@
 #      development release APK for a phone (JavaScript inside, signed with this
 #      Codespace's debug key); both APKs are checked to contain the library
 #   3. copies both APKs and the report back into the main Codespace:
-#      /workspaces/sfuclass_07/android-apk/ (ignored by git)
+#      /workspaces/sfuclass_08/android-apk/ (ignored by git)
 #
 # The APKs talk to the main Codespace's server (its forwarded ports 4000 and
 # 5173). The app's code stays only in /workspaces/classroom-app here, outside
 # this repository: never commit or push from there.
 #
 # Usage (in the builder Codespace's terminal):
-#   bash build-apk.sh                     the main Codespace of Goldenboypy/sfuclass_07
+#   bash build-apk.sh                     the main Codespace of nimtosh/sfuclass_08
 #   bash build-apk.sh <codespace-name>    a particular one (gh codespace list)
 #
 # Once per builder Codespace, the GitHub CLI needs access to your Codespaces:
@@ -38,8 +38,8 @@ case "${1:-}" in
   -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
 esac
 
-MAIN_REPO="${MAIN_REPO:-Goldenboypy/sfuclass_07}"
-MAIN_PATH="${MAIN_PATH:-/workspaces/sfuclass_07}"
+MAIN_REPO="${MAIN_REPO:-nimtosh/sfuclass_08}"
+MAIN_PATH="${MAIN_PATH:-/workspaces/sfuclass_08}"
 APP_DIR="/workspaces/classroom-app"
 LOGDIR="/workspaces/apk-build-logs"
 REPORT="/workspaces/apk-build-report.txt"

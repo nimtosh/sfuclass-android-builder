@@ -27,8 +27,8 @@ export LC_ALL=C
 
 MAIN="${1:-}"
 case "$MAIN" in -h|--help) sed -n '2,25p' "$0"; exit 0 ;; -*) echo "Unknown option: $MAIN (see --help)" >&2; exit 2 ;; esac
-MAIN_REPO="${MAIN_REPO:-Goldenboypy/sfuclass_07}"
-MAIN_PATH="${MAIN_PATH:-/workspaces/sfuclass_07}"
+MAIN_REPO="${MAIN_REPO:-nimtosh/sfuclass_08}"
+MAIN_PATH="${MAIN_PATH:-/workspaces/sfuclass_08}"
 GH=(env -u GITHUB_TOKEN -u GH_TOKEN gh)
 stop() { echo; echo "STOPPED: $*"; exit 1; }
 TMP="$(mktemp -d)"

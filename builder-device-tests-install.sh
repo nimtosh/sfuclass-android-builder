@@ -89,8 +89,8 @@ case "$API" in ''|*[!0-9]*) echo "--api takes a number, for example 34." >&2; ex
 case "$ONLY" in *[!a-z-]*) echo "--only takes a flow name such as offline-message." >&2; exit 2 ;; esac
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MAIN_REPO="${MAIN_REPO:-Goldenboypy/sfuclass_07}"
-MAIN_PATH="${MAIN_PATH:-/workspaces/sfuclass_07}"
+MAIN_REPO="${MAIN_REPO:-nimtosh/sfuclass_08}"
+MAIN_PATH="${MAIN_PATH:-/workspaces/sfuclass_08}"
 APP_DIR="/workspaces/classroom-app"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 LOGDIR="/workspaces/device-tests-logs/$STAMP"
