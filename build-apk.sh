@@ -143,7 +143,7 @@ cd "$APP_DIR"
 # 2. Dependencies, Android SDK, Gradle
 # -----------------------------------------------------------------------------
 echo "npm install ..."
-if ! { npm ci --no-audit --no-fund --ignore-scripts && npm run postinstall -w @classroom/mobile; } >"$LOGDIR/npm.log" 2>&1; then
+if ! { npm ci --no-audit --no-fund --ignore-scripts && npm run postinstall --if-present -w @classroom/mobile; } >"$LOGDIR/npm.log" 2>&1; then
   tail -n 25 "$LOGDIR/npm.log" | quote_log
   stop "npm install failed (see $LOGDIR/npm.log)."
 fi
