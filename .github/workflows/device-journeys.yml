@@ -1,0 +1,99 @@
+# .github/workflows/device-journeys.yml — the device journeys on a GitHub runner (V17-08)
+#
+# Started by journeys.sh in this repository's Codespace, never by a push: it uploads the journey
+# APK and the main repository's tree as an encrypted release asset, sets the one-run key as the
+# secret DEVICE_JOURNEYS_KEY and dispatches this workflow. The runner starts the server, LiveKit,
+# database and web from that tree next to an Android emulator (hardware accelerated, with sound
+# and cameras) and runs ci/journeys-run.sh; the report and the screenshots of failed steps come
+# back as the artifact "device-journeys-report".
+name: device-journeys
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag holding the encrypted journey bundle (made by journeys.sh)
+        required: true
+      api:
+        description: Android API level of the emulator
+        required: true
+        default: "34"
+      rounds:
+        description: Rounds of all journeys ("twice in a row" = 2)
+        required: true
+        default: "2"
+      only:
+        description: Journeys to run, comma separated (empty = all)
+        required: false
+        default: ""
+      phone_sound:
+        description: The phone's sound "required" or only "report"ed
+        required: true
+        default: required
+
+permissions:
+  contents: read
+
+concurrency:
+  group: device-journeys
+  cancel-in-progress: false
+
+jobs:
+  device-journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Hardware acceleration for the emulator
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::This runner has no /dev/kvm, so the Android emulator cannot run here."
+            exit 1
+          fi
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # The stack's images, node_modules, the system image and the emulator need room.
+      - name: Disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          df -h / | tail -n 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: The journey bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          DEVICE_JOURNEYS_KEY: ${{ secrets.DEVICE_JOURNEYS_KEY }}
+        run: bash ci/journeys-run.sh fetch
+
+      - name: Device journeys
+        env:
+          API_LEVEL: ${{ inputs.api }}
+          ROUNDS: ${{ inputs.rounds }}
+          ONLY: ${{ inputs.only }}
+          PHONE_SOUND: ${{ inputs.phone_sound }}
+        run: bash ci/journeys-run.sh run
+
+      - name: Stop the stack
+        if: always()
+        run: |
+          if [ -f journeys-work/tree/ops/scripts/device-journeys.sh ]; then
+            (cd journeys-work/tree && bash ops/scripts/device-journeys.sh down) || true
+          fi
+
+      - name: Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-journeys-report
+          path: journeys-out/
+          retention-days: 7
+          if-no-files-found: warn
+          # Maestro keeps its screenshots in a hidden .maestro folder.
+          include-hidden-files: true
