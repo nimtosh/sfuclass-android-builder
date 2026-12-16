@@ -21,8 +21,16 @@
 # phone's log; its end), anr.txt (Android's "isn't responding" records, with their reason and CPU
 # use), pulse-clients.txt (who was connected to the sound).
 #
+# Run 4: the emulator runs its windowed build with the window hidden on a virtual screen (Xvfb):
+# its headless build (-no-window) has no PulseAudio driver, so the phone had no sound in run 3.
+# Where that build cannot start, the emulator starts without a window as before, and the report
+# says the phone's sound is then only reported. LiveKit's own log (its container's output) is kept
+# with the server's logs (server/livekit.log).
+#
 # Every secret of this server is made new on the runner and dies with it; the test accounts'
-# password and anything that looks like a key or token are taken out of the logs this keeps.
+# password and anything that looks like a key or token are taken out of the logs this keeps, and
+# out of what this prints (a public repository's run log can be read by anyone); the password is
+# also masked in the run log.
 # =============================================================================
 set -Euo pipefail
 export LC_ALL=C
@@ -41,6 +49,7 @@ mkdir -p "$OUTDIR"
 SAMPLER_PID=""
 LOGCAT_PID=""
 EMU_PID=""
+XVFB_PID=""
 PHONE_ADB="$WORK/phone-adb" # adb's path, written once the phone has booted (the samples read it)
 
 # Every 20 s: the runner's load, free memory and swap, its busiest processes, and the phone's load.
@@ -67,10 +76,20 @@ sample_resources() {
 
 stop_sampler() { [ -n "$SAMPLER_PID" ] && kill "$SAMPLER_PID" 2>/dev/null; SAMPLER_PID=""; }
 stop_logcat() { [ -n "$LOGCAT_PID" ] && kill "$LOGCAT_PID" 2>/dev/null; LOGCAT_PID=""; }
+stop_emulator() {
+  [ -n "$EMU_PID" ] || return 0
+  adb emu kill >/dev/null 2>&1 || kill "$EMU_PID" 2>/dev/null
+  for _ in $(seq 1 20); do kill -0 "$EMU_PID" 2>/dev/null || break; sleep 1; done
+  kill -9 "$EMU_PID" 2>/dev/null
+  EMU_PID=""
+  return 0
+}
 stop_background() {
   stop_sampler
   stop_logcat
-  if [ -n "$EMU_PID" ]; then adb emu kill >/dev/null 2>&1 || kill "$EMU_PID" 2>/dev/null; fi
+  stop_emulator
+  [ -n "$XVFB_PID" ] && kill "$XVFB_PID" 2>/dev/null
+  XVFB_PID=""
   return 0
 }
 
@@ -94,17 +113,24 @@ fetch() {
   echo "Tree: commit $COMMIT, $(find "$TREE" -type f | wc -l) files"
 }
 
-redact() { # every text file under $1: keys, tokens, passwords, database addresses; the accounts' password
-  local secret=""
-  [ -f "$TREE/.journeys/phone.env" ] && secret="$(sed -n 's/^E2E_PASSWORD=//p' "$TREE/.journeys/phone.env")"
-  JOURNEYS_SECRET="$secret" find "$1" -type f \( -name '*.txt' -o -name '*.log' -o -name '*.json' -o -name '*.xml' -o -name '*.yaml' \) -exec perl -pi -e '
-    BEGIN { $s = $ENV{JOURNEYS_SECRET} // "" }
+# What redact and scrub take out: the accounts' password, keys, tokens, passwords, database addresses.
+# shellcheck disable=SC2016 # Perl's own $variables, not the shell's
+REDACT_PERL='
+    BEGIN { $| = 1; $s = $ENV{JOURNEYS_SECRET} // "" }
     s/\Q$s\E/«redacted»/g if length $s;
+    s/\b(API[A-Za-z0-9]{6,})(\s*:\s*)\S+/$1$2«redacted»/g;
     s/((?:KEY|SECRET|TOKEN|PASSWORD|PEPPER)[A-Z_]*\s*[=:]\s*)\S+/$1«redacted»/gi;
     s/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_.-]+/«token»/g;
     s{(postgres(?:ql)?|redis)://[^\s"]+}{$1://«redacted»}g;
     s/("(?:password|token|accessToken|refreshToken|secret|csrfToken)"\s*:\s*)"[^"]*"/$1"«redacted»"/gi;
-  ' {} + 2>/dev/null || true
+'
+accounts_secret() { [ -f "$TREE/.journeys/phone.env" ] && sed -n 's/^E2E_PASSWORD=//p' "$TREE/.journeys/phone.env"; return 0; }
+redact() { # every text file under $1
+  JOURNEYS_SECRET="$(accounts_secret)" find "$1" -type f \( -name '*.txt' -o -name '*.log' -o -name '*.json' -o -name '*.xml' -o -name '*.yaml' \) \
+    -exec perl -pi -e "$REDACT_PERL" {} + 2>/dev/null || true
+}
+scrub() { # what this prints into the run log, the same way
+  JOURNEYS_SECRET="$(accounts_secret)" perl -pe "$REDACT_PERL"
 }
 
 run() {
@@ -157,11 +183,15 @@ run() {
   echo "The server, LiveKit, database and web (device-journeys.sh up) ..."
   if ! (cd "$TREE" && JOURNEYS_HOST="$host" JOURNEYS_KT_ROOT_PUBLIC_KEY="$KT_ROOT_PUBLIC_KEY" JOURNEYS_KT_VRF_PUBLIC_KEY="$KT_VRF_PUBLIC_KEY" \
       bash ops/scripts/device-journeys.sh up) > "$OUTDIR/stack.log" 2>&1; then
-    tail -n 30 "$OUTDIR/stack.log"
+    tail -n 30 "$OUTDIR/stack.log" | scrub
     collect
     fail "the stack did not come up (stack.log)."
   fi
-  grep -E '^\[(journeys|peer)\] ' "$OUTDIR/stack.log" | grep -v 'accounts ready:' | sed 's/^/  /' | tee -a "$REPORT"
+  # The accounts' password stays out of the run log, wherever it would show (GitHub masks it).
+  local password
+  password="$(accounts_secret)"
+  [ -n "$password" ] && echo "::add-mask::$password"
+  grep -E '^\[(journeys|peer)\] ' "$OUTDIR/stack.log" | grep -v 'accounts ready:' | sed 's/^/  /' | scrub | tee -a "$REPORT"
 
   # --- the sound -----------------------------------------------------------------------------------
   # A PulseAudio of its own, without the desktop's default modules: its socket in a short private
@@ -229,24 +259,66 @@ run() {
   # -cores only where this emulator knows it (hw.cpu.ncore in the profile says the same).
   local core_flag=()
   emulator -help 2>&1 | grep -qE '^[[:space:]]*-cores[[:space:]]' && core_flag=(-cores "$emu_cores")
+
+  # The emulator's windowed build, its window hidden on a virtual screen: -no-window starts its
+  # headless build, which has no PulseAudio driver ("Could not init `pa' audio driver", run 3).
+  local modes=(headless) screen=""
+  if emulator -help 2>&1 | grep -qE '^[[:space:]]*-qt-hide-window[[:space:]]'; then
+    if { sudo apt-get install -y -q xvfb libxkbfile1 libxcb-cursor0 \
+      || { sudo apt-get update -q && sudo apt-get install -y -q xvfb libxkbfile1 libxcb-cursor0; } \
+      || sudo apt-get install -y -q xvfb; } >> "$OUTDIR/apt.log" 2>&1 && command -v Xvfb > /dev/null; then
+      Xvfb :99 -screen 0 1280x1024x24 -nolisten tcp > "$OUTDIR/xvfb.log" 2>&1 &
+      XVFB_PID=$!
+      for _ in $(seq 1 20); do [ -e /tmp/.X11-unix/X99 ] && break; sleep 0.5; done
+      if kill -0 "$XVFB_PID" 2>/dev/null && [ -e /tmp/.X11-unix/X99 ]; then
+        screen=":99"
+        modes=(window headless)
+      else
+        note "Emulator: the virtual screen (Xvfb) did not start (xvfb.log); the emulator runs without a window."
+      fi
+    else
+      note "Emulator: the virtual screen (Xvfb) could not be installed (apt.log); the emulator runs without a window."
+    fi
+    # The libraries the windowed build needs that this runner lacks (it brings most of its own).
+    local emu_dir="$ANDROID_HOME/emulator" missing
+    missing="$(LD_LIBRARY_PATH="$emu_dir/lib64:$emu_dir/lib64/qt/lib" ldd "$emu_dir/qemu/linux-x86_64/qemu-system-x86_64" 2>/dev/null | awk '/not found/ {print $1}' | tr '\n' ' ')"
+    [ -n "$missing" ] && note "Emulator: libraries its windowed build does not find here: $missing"
+  else
+    note "Emulator: this emulator has no -qt-hide-window; it runs without a window."
+  fi
+
   # With sound (no -no-audio): the emulator plays into PulseAudio and records its default input,
   # through the server PULSE_SERVER names (QEMU_PA_SERVER is QEMU's own name for it).
-  QEMU_AUDIO_DRV=pa QEMU_PA_SERVER="${PULSE_SERVER:-}" emulator -avd journeys -port 5554 -no-window -no-boot-anim -no-snapshot -allow-host-audio \
-    -gpu swiftshader_indirect -accel on "${core_flag[@]}" -memory "$emu_ram" > "$OUTDIR/emulator.log" 2>&1 &
-  EMU_PID=$!
-  local booted=no
-  for _ in $(seq 1 120); do
-    kill -0 "$EMU_PID" 2>/dev/null || break
-    [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { booted=yes; break; }
-    sleep 5
+  local mode booted=no window_flag
+  : > "$OUTDIR/emulator.log"
+  for mode in "${modes[@]}"; do
+    if [ "$mode" = window ]; then window_flag=-qt-hide-window; else window_flag=-no-window; fi
+    echo "=== $(date -u +%H:%M:%S) emulator $window_flag" >> "$OUTDIR/emulator.log"
+    DISPLAY="$screen" QEMU_AUDIO_DRV=pa QEMU_PA_SERVER="${PULSE_SERVER:-}" emulator -avd journeys -port 5554 "$window_flag" -no-boot-anim -no-snapshot \
+      -allow-host-audio -gpu swiftshader_indirect -accel on "${core_flag[@]}" -memory "$emu_ram" >> "$OUTDIR/emulator.log" 2>&1 &
+    EMU_PID=$!
+    for _ in $(seq 1 120); do
+      kill -0 "$EMU_PID" 2>/dev/null || break
+      [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { booted=yes; break; }
+      sleep 5
+    done
+    [ "$booted" = yes ] && break
+    stop_emulator
+    rm -f "$ANDROID_AVD_HOME"/journeys.avd/*.lock
+    [ "$mode" = window ] && note "Emulator: its windowed build did not start (emulator.log); started again without a window."
   done
   [ "$booted" = yes ] || { collect; fail "the emulator did not start (see emulator.log)."; }
+  if [ "$mode" = headless ] && [ "$phone_sound" = required ]; then
+    note "Emulator: without a window it has no sound, so the phone's sound is only reported in this run;"
+    note "  a run like this cannot pass V17-08's sound both ways."
+    phone_sound=report
+  fi
   # The phone's log from its boot on (logcat.log; anr.txt takes Android's "isn't responding" records from it).
   adb logcat -v threadtime -b main,system,crash,events > "$OUTDIR/logcat.log" 2>&1 &
   LOGCAT_PID=$!
   command -v adb > "$PHONE_ADB"
   for key in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$key" 0 >/dev/null 2>&1; done
-  note "Emulator: Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $api), Pixel 6 profile, $emu_cores cores$([ "${#core_flag[@]}" -eq 0 ] && echo ' (profile only)'), $emu_ram MB, emulated cameras, Maestro $maestro_version."
+  note "Emulator: Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $api), Pixel 6 profile, $emu_cores cores$([ "${#core_flag[@]}" -eq 0 ] && echo ' (profile only)'), $emu_ram MB, emulated cameras, $([ "$mode" = window ] && echo 'window hidden on a virtual screen' || echo 'no window'), Maestro $maestro_version."
 
   # A first boot keeps the phone busy for a while (package optimisation, Google services): the
   # journeys start once its load is down to its cores, or after 4 minutes.
@@ -266,10 +338,11 @@ run() {
       note "Emulator sound: NOT connected to PulseAudio (pulse-clients.txt). What the emulator said about sound, and its sound library:"
       grep -iE 'audio|pulse|pa_' "$OUTDIR/emulator.log" | sort | uniq -c | head -n 8 | sed 's/^ */  /' | tee -a "$REPORT"
       local qemu_bin
-      qemu_bin="$(find "$ANDROID_HOME/emulator/qemu" -maxdepth 2 -type f -name 'qemu-system-x86_64*' 2>/dev/null | head -n 1)"
-      if [ -n "$qemu_bin" ]; then
-        note "  $(basename "$qemu_bin"): $(ldd "$qemu_bin" 2>/dev/null | grep -i pulse | awk '{print $1 " → " $3}' | tr '\n' ' ')$(grep -c -a 'libpulse' "$qemu_bin" 2>/dev/null) mention(s) of libpulse; emulator's own: $(find "$ANDROID_HOME/emulator" -name 'libpulse*' 2>/dev/null | sed "s#$ANDROID_HOME/##" | tr '\n' ' ')"
-      fi
+      while read -r qemu_bin; do
+        [ -n "$qemu_bin" ] || continue
+        note "  $(basename "$qemu_bin"): $(ldd "$qemu_bin" 2>/dev/null | grep -i pulse | awk '{print $1 " → " $3}' | tr '\n' ' ')$(grep -c -a 'libpulse' "$qemu_bin" 2>/dev/null) mention(s) of libpulse"
+      done < <(find "$ANDROID_HOME/emulator/qemu" -maxdepth 2 -type f -name 'qemu-system-x86_64*' 2>/dev/null | sort)
+      note "  The emulator's own: $(find "$ANDROID_HOME/emulator" -name 'libpulse*' 2>/dev/null | sed "s#$ANDROID_HOME/##" | tr '\n' ' ')"
       note "  The system's: $(find /usr/lib/x86_64-linux-gnu -maxdepth 1 -name 'libpulse.so.*' 2>/dev/null | tr '\n' ' ')"
     fi
   fi
@@ -278,12 +351,12 @@ run() {
   # --- the journeys --------------------------------------------------------------------------------
   local status=0
   (cd "$TREE" && APP_ID=com.classroom.app.dev JOURNEYS_HOST="$host" JOURNEYS_PHONE_SOUND="$phone_sound" \
-    bash apps/mobile/e2e/journeys.sh --rounds "$rounds" --output "$OUTDIR/journeys" ${ONLY:+--only "$ONLY"}) 2>&1 | tee "$OUTDIR/journeys.log"
+    bash apps/mobile/e2e/journeys.sh --rounds "$rounds" --output "$OUTDIR/journeys" ${ONLY:+--only "$ONLY"}) 2>&1 | scrub | tee "$OUTDIR/journeys.log"
   status="${PIPESTATUS[0]}"
   collect
   note ""
   if [ -f "$OUTDIR/journeys/journeys-report.txt" ]; then
-    sed 's/^/  /' "$OUTDIR/journeys/journeys-report.txt" | tee -a "$REPORT"
+    sed 's/^/  /' "$OUTDIR/journeys/journeys-report.txt" | scrub | tee -a "$REPORT"
   else
     note "  The journeys wrote no report (journeys.log)."
   fi
@@ -304,6 +377,16 @@ collect() {
   stop_logcat
   mkdir -p "$OUTDIR/server"
   cp "$TREE"/.journeys/logs/*.log "$OUTDIR/server/" 2>/dev/null || true
+  # LiveKit's own log, its container's output: who joined, which tracks went where.
+  if command -v docker > /dev/null; then
+    local container
+    : > "$OUTDIR/server/livekit.log"
+    while read -r container; do
+      [ -n "$container" ] || continue
+      { echo "=== $container"; docker logs --timestamps "$container" 2>&1; } >> "$OUTDIR/server/livekit.log"
+    done < <(docker ps -a --format '{{.Names}}' 2>/dev/null | grep -i livekit)
+    [ -s "$OUTDIR/server/livekit.log" ] || echo "No LiveKit container was found (docker ps -a)." > "$OUTDIR/server/livekit.log"
+  fi
   find "$OUTDIR" -path '*/.maestro/*' -type f -name '*.png' ! -name '*❌*' -delete 2>/dev/null || true
   find "$OUTDIR" -name 'sound-*.raw' -delete 2>/dev/null || true
   [ -n "${PULSE_SERVER:-}" ] && pactl info > /dev/null 2>&1 && pulse_clients "at the end of the run"

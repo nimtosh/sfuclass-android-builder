@@ -23,6 +23,9 @@
 #   5. brings the report back: /workspaces/device-journeys-report.txt here, and with the
 #      screenshots of failed steps into the main Codespace: android-apk/device-journeys-<time>/
 #
+# The runner: GitHub's standard one, 4 cores and 16 GB while this repository is public, 2 cores
+# and 8 GB while it is private; the report says which it was.
+#
 # Usage (in the builder Codespace's terminal, after bash build-apk.sh once):
 #   bash journeys.sh                         two rounds, Android 14 (API 34)
 #   bash journeys.sh --rounds 1              one round
@@ -52,7 +55,7 @@ while [ $# -gt 0 ]; do
     --only) ONLY="${2:-}"; shift 2 ;;
     --phone-sound) PHONE_SOUND="${2:-}"; shift 2 ;;
     --keep-build) KEEP_BUILD=1; shift ;;
-    -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,41p' "$0"; exit 0 ;;
     -*) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
     *) MAIN="$1"; shift ;;
   esac
@@ -118,6 +121,12 @@ ENV_FILE="${CLASSROOM_ANDROID_DIR:-/workspaces/.classroom-android}/env.sh"
 [ -f "$ENV_FILE" ] || stop "no Android SDK set up ($ENV_FILE): run bash build-apk.sh once first."
 [ "$(free_gb)" -ge 8 ] 2>/dev/null || stop "only $(free_gb) GB free on /workspaces; the journey build needs about 8 GB (it is removed again afterwards)."
 note "Builder repository: $REPO; free on /workspaces: $(free_gb) GB"
+# GitHub's standard runner has 4 cores and 16 GB for a public repository, 2 cores and 8 GB for a private one.
+case "$("${GH[@]}" repo view "$REPO" --json visibility --jq .visibility 2>/dev/null || true)" in
+  PUBLIC) note "Runner: public repository, so GitHub's runner with 4 cores and 16 GB." ;;
+  PRIVATE|INTERNAL) note "Runner: private repository, so GitHub's runner with 2 cores and 8 GB (the journeys are meant for the 4 cores of a public one)." ;;
+  *) note "Runner: the repository's visibility could not be read; its runner has 4 cores if it is public, 2 if private." ;;
+esac
 
 if [ -z "$MAIN" ]; then
   mapfile -t found < <("${GH[@]}" codespace list --repo "$MAIN_REPO" --json name --jq '.[].name' 2>/dev/null | grep -v "^${CODESPACE_NAME:-none}$" || true)
