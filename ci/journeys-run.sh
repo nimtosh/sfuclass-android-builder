@@ -231,6 +231,8 @@ run() {
   local avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
   [ -x "$sdkmanager" ] || fail "no sdkmanager in $ANDROID_HOME on this runner."
   local image="system-images;android-$api;google_apis;x86_64"
+  # From Android 15 on the emulator has 16 KB memory pages, like the phones Google Play asks for.
+  [ "$api" -lt 35 ] || image="system-images;android-$api;google_apis_ps16k;x86_64"
   yes 2>/dev/null | "$sdkmanager" --licenses >/dev/null 2>&1 || true
   "$sdkmanager" --install "emulator" "platform-tools" "$image" > "$OUTDIR/sdkmanager.log" 2>&1 || fail "the emulator or the system image could not be installed."
   export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
