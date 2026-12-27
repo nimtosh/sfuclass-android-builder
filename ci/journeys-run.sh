@@ -261,6 +261,11 @@ run() {
   # -cores only where this emulator knows it (hw.cpu.ncore in the profile says the same).
   local core_flag=()
   emulator -help 2>&1 | grep -qE '^[[:space:]]*-cores[[:space:]]' && core_flag=(-cores "$emu_cores")
+  # From Android 15 on the phone's microphone is the tone Android's own sound driver for emulators can make
+  # (300 Hz): on Android 16 what the emulator recorded from PulseAudio arrived as silence, in a voice message
+  # and in a call. Everything above the driver stays as on a phone: Android's recording and the app.
+  local mic_flag=()
+  [ "$api" -lt 35 ] || mic_flag=(-append-userspace-opt androidboot.audio.tinyalsa.simulate_input=1)
 
   # The emulator's windowed build, its window hidden on a virtual screen: -no-window starts its
   # headless build, which has no PulseAudio driver ("Could not init `pa' audio driver", run 3).
@@ -297,7 +302,7 @@ run() {
     if [ "$mode" = window ]; then window_flag=-qt-hide-window; else window_flag=-no-window; fi
     echo "=== $(date -u +%H:%M:%S) emulator $window_flag" >> "$OUTDIR/emulator.log"
     DISPLAY="$screen" QEMU_AUDIO_DRV=pa QEMU_PA_SERVER="${PULSE_SERVER:-}" emulator -avd journeys -port 5554 "$window_flag" -no-boot-anim -no-snapshot \
-      -allow-host-audio -gpu swiftshader_indirect -accel on "${core_flag[@]}" -memory "$emu_ram" >> "$OUTDIR/emulator.log" 2>&1 &
+      -allow-host-audio -gpu swiftshader_indirect -accel on "${core_flag[@]}" "${mic_flag[@]}" -memory "$emu_ram" >> "$OUTDIR/emulator.log" 2>&1 &
     EMU_PID=$!
     for _ in $(seq 1 120); do
       kill -0 "$EMU_PID" 2>/dev/null || break
@@ -321,6 +326,14 @@ run() {
   command -v adb > "$PHONE_ADB"
   for key in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$key" 0 >/dev/null 2>&1; done
   note "Emulator: Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $api), Pixel 6 profile, $emu_cores cores$([ "${#core_flag[@]}" -eq 0 ] && echo ' (profile only)'), $emu_ram MB, emulated cameras, $([ "$mode" = window ] && echo 'window hidden on a virtual screen' || echo 'no window'), Maestro $maestro_version."
+
+  if [ "$api" -ge 35 ]; then
+    if [ "$(adb shell getprop ro.boot.audio.tinyalsa.simulate_input 2>/dev/null | tr -d '\r')" = 1 ]; then
+      note "Phone's microphone: the 300 Hz tone of Android's own sound driver, not the one from PulseAudio."
+    else
+      note "Phone's microphone: from PulseAudio; the tone of Android's own sound driver could NOT be switched on."
+    fi
+  fi
 
   # A first boot keeps the phone busy for a while (package optimisation, Google services): the
   # journeys start once its load is down to its cores, or after 4 minutes.
