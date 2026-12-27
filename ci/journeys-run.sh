@@ -238,6 +238,7 @@ run() {
   export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
   export ANDROID_AVD_HOME="$WORK/avd"
   mkdir -p "$ANDROID_AVD_HOME"
+  [ "$api" -lt 35 ] || larger_sound_buffer "$ANDROID_HOME/$(printf '%s' "$image" | tr ';' '/')" > "$OUTDIR/sound-buffer.log" 2>&1 || true
   echo no | "$avdmanager" create avd -n journeys -k "$image" -d pixel_6 --force > "$OUTDIR/avd.log" 2>&1 || fail "the emulator profile could not be created."
   # What the runner can spare: the server, LiveKit, the database, Chrome and Maestro run next to the
   # phone, and a phone that waits for the processor shows "isn't responding" (run 2: 2 cores, 4 GB).
@@ -333,6 +334,12 @@ run() {
     else
       note "Phone's microphone: from PulseAudio; the tone of Android's own sound driver could NOT be switched on."
     fi
+    # Only the phone's root reads this setting; a plain "adb shell getprop" gets an empty answer.
+    case "$(timeout 20 adb shell su 0 getprop ro.hardware.audio.tinyalsa.period_size_multiplier 2>/dev/null | tr -d '\r')" in
+      16) note "Phone's loudspeaker: with the larger buffer, so a busy runner does not silence it." ;;
+      "") note "Phone's loudspeaker: the phone does not say how large its buffer is; the image: $(tail -n 1 "$OUTDIR/sound-buffer.log" 2>/dev/null | cut -c1-200)." ;;
+      *) note "Phone's loudspeaker: the larger buffer could NOT be set ($(tail -n 1 "$OUTDIR/sound-buffer.log" 2>/dev/null | cut -c1-200)); its sound may stop." ;;
+    esac
   fi
 
   # A first boot keeps the phone busy for a while (package optimisation, Google services): the
@@ -423,12 +430,41 @@ collect() {
     else
       note "Phone: no \"isn't responding\" record in its log."
     fi
+    note "Phone's loudspeaker: $(grep -ac 'pcm_writei failed' "$OUTDIR/logcat.log") write(s) its sound card did not take."
     # The log's last 150,000 lines stay (the records above come from all of it).
     if [ "$(wc -l < "$OUTDIR/logcat.log")" -gt 150000 ]; then
       tail -n 150000 "$OUTDIR/logcat.log" > "$OUTDIR/logcat.tail" && mv -f "$OUTDIR/logcat.tail" "$OUTDIR/logcat.log"
     fi
   fi
   redact "$OUTDIR"
+}
+
+# Android 16's kernel (6.6) reads the emulator's sound card modulo one buffer, and the image's buffer holds 44 ms:
+# when a busy runner plays all of it before Android looks, Android sees no progress, sends nothing more and the
+# output stays silent until it is closed ("pcm_writei failed ... I/O error", ten times a second). With eight times
+# the buffer that takes a pause of a third of a second. The size is a setting of the image's vendor partition, which
+# no checksum guards; it is changed in this runner's own copy, at the same length, before the phone starts.
+larger_sound_buffer() { # FOLDER of the system image; prints where it was changed
+  python3 - "$1" << 'PYTHON'
+import mmap, pathlib, sys
+
+NAME = b"ro.hardware.audio.tinyalsa."
+OLD = NAME + b"period_size_multiplier=2\n" + NAME + b"host_latency_ms=80\n"
+NEW = NAME + b"period_size_multiplier=16\n" + NAME + b"host_latency_ms=8\n"
+said = []
+for name in ("system.img", "vendor.img"):
+    path = pathlib.Path(sys.argv[1]) / name
+    if not path.is_file():
+        continue
+    with path.open("r+b") as file, mmap.mmap(file.fileno(), 0) as data:
+        at, count = data.find(OLD), 0
+        while at >= 0:
+            data[at:at + len(OLD)] = NEW
+            count += 1
+            at = data.find(OLD, at + len(NEW))
+        said.append(f"{name} {count or ('has it' if data.find(NEW) >= 0 else 'without this setting')}")
+print(", ".join(said) or "no image file")
+PYTHON
 }
 
 pulse_clients() { # WHEN: PulseAudio's clients and its playing and recording streams, into pulse-clients.txt
